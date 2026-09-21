@@ -87,9 +87,25 @@ export interface ActivateEvent<TRow> {
   rowElement: HTMLElement;
 }
 
+/** Context provided to header label templates. */
+export interface HeaderLabelContext {
+  column: TableColumn;
+  sortDir: SortDirection | undefined;
+}
+
+/** Context provided to header actions templates. */
+export interface HeaderActionsContext {
+  column: TableColumn;
+  sortDir: SortDirection | undefined;
+  sortFn: () => void;
+  allRowsSelected?: boolean;
+  selectFn: () => void;
+}
+
+/** Context provided to complete header cell templates. */
 export interface HeaderCellContext {
   column: TableColumn;
-  sortDir: SortDirection | 'asc' | 'desc' | undefined;
+  sortDir: SortDirection | undefined;
   sortFn: () => void;
   allRowsSelected?: boolean;
   selectFn: () => void;

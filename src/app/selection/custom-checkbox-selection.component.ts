@@ -3,7 +3,7 @@ import {
   ActivateEvent,
   DataTableColumnCellDirective,
   DataTableColumnDirective,
-  DataTableColumnHeaderDirective,
+  DataTableColumnHeaderCellDirective,
   DatatableComponent
 } from '@siemens/ngx-datatable';
 
@@ -15,7 +15,7 @@ import { DataService } from '../data.service';
   imports: [
     DatatableComponent,
     DataTableColumnDirective,
-    DataTableColumnHeaderDirective,
+    DataTableColumnHeaderCellDirective,
     DataTableColumnCellDirective
   ],
   template: `
@@ -50,9 +50,14 @@ import { DataService } from '../data.service';
           <ng-template
             let-allRowsSelected="allRowsSelected"
             let-selectFn="selectFn"
-            ngx-datatable-header-template
+            ngx-datatable-header-cell
           >
-            <input type="checkbox" [checked]="allRowsSelected" (change)="selectFn()" />
+            <input
+              type="checkbox"
+              aria-label="Select all rows"
+              [checked]="allRowsSelected"
+              (change)="selectFn()"
+            />
           </ng-template>
           <ng-template
             let-value="value"

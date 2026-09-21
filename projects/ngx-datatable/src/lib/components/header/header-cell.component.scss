@@ -4,7 +4,7 @@
   @include shared.cell-styles();
 
   position: relative;
-  display: inline-block;
+  display: inline-flex;
 
   &.dragging {
     pointer-events: none;
@@ -14,22 +14,29 @@
   :host-context(ngx-datatable.fixed-header) & {
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   &.sortable {
-    .datatable-header-cell-wrapper {
+    .datatable-header-cell-sort-button {
       cursor: pointer;
     }
   }
 
-  &.longpress .datatable-header-cell-wrapper {
-    cursor: move;
+  &.longpress {
+    .datatable-header-cell-label {
+      cursor: move;
+    }
   }
 }
 
-.datatable-header-cell-template-wrap {
-  block-size: inherit;
+.datatable-header-cell-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.datatable-header-cell-actions {
+  display: inline-flex;
+  flex-shrink: 0;
 }
 
 .sort-btn {

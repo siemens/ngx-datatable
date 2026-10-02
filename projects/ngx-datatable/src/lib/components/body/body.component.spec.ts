@@ -319,6 +319,33 @@ describe('DataTableBodyComponent', () => {
     });
   });
 
+  describe('rowHeightsCache with rowIdentity', () => {
+    it('should include detail row height after replacing rows with identity-equal copies', () => {
+      const rows = [
+        { id: 1, value: '1' },
+        { id: 2, value: '2' }
+      ];
+      rowHeight.set(50);
+      fixture.componentRef.setInput('scrollbarV', true);
+      fixture.componentRef.setInput('virtualization', true);
+      fixture.componentRef.setInput('rowIdentity', (row: any) => row.id);
+      fixture.componentRef.setInput('rowDetail', { rowHeight: signal(100) });
+      fixture.componentRef.setInput('rows', rows);
+
+      expect(component.scrollHeight()).toBe(100);
+
+      controller.toggleRowExpansion(rows[0]);
+      expect(component.scrollHeight()).toBe(200);
+
+      // Replace rows with new object references sharing the same identity.
+      fixture.componentRef.setInput(
+        'rows',
+        rows.map(row => ({ ...row }))
+      );
+      expect(component.scrollHeight()).toBe(200);
+    });
+  });
+
   describe('selectRow', () => {
     const rows = [
       { id: 1, name: 'Ethel' },

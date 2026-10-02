@@ -122,7 +122,6 @@ import { DataTableSummaryRowComponent } from './summary/summary-row.component';
             [detailRowHeightFn]="detailRowHeightFn()"
             [row]="row"
             [disabled]="disabled"
-            [expanded]="controller.getRowExpanded(row)"
             [rowIndex]="absoluteIndex"
             [checkRowPropertyChanges]="checkRowPropertyChanges()"
             (rowContextmenu)="rowContextmenu.emit($event)"
@@ -136,7 +135,6 @@ import { DataTableSummaryRowComponent } from './summary/summary-row.component';
               [row]="row"
               [group]="groupedRows"
               [rowIndex]="{ index: absoluteIndex, indexInGroup: indexInGroup }"
-              [expanded]="controller.getRowExpanded(row)"
               [rowClass]="rowClass()"
               [displayCheck]="displayCheck()"
               [treeStatus]="row?.treeStatus"
@@ -698,7 +696,7 @@ export class DataTableBodyComponent<TRow extends Row = any> implements OnInit {
           ? this.controller.offset() * this.controller.pageSize()
           : 0,
         rowCount: this.controller.rowCount(),
-        rowExpansions: new Set<TRow>(this.rowDetail() ? this.controller.rowExpansions() : [])
+        isRowExpanded: this.rowDetail() ? row => this.controller.getRowExpanded(row) : () => false
       });
     }
     return cache;

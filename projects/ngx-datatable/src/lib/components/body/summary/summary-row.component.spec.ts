@@ -3,6 +3,7 @@ import { Component, ComponentRef, TemplateRef, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { provideDatatableConfigurationMock } from '../../../../testing/datatable-configuration.mock';
+import { provideDatatableControllerMock } from '../../../../testing/datatable-controller.mock';
 import { TableColumnInternal } from '../../../types/internal.types';
 import { Row } from '../../../types/public.types';
 import { toInternalColumn } from '../../../utils/column-helper';
@@ -27,7 +28,7 @@ describe('DataTableSummaryRowComponent', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [provideDatatableConfigurationMock()]
+      providers: [provideDatatableConfigurationMock(), provideDatatableControllerMock({})]
     });
     fixture = TestBed.createComponent(DataTableSummaryRowComponent);
 

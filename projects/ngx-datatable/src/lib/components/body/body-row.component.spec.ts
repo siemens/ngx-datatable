@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
 import { provideDatatableConfigurationMock } from '../../../testing/datatable-configuration.mock';
+import { provideDatatableControllerMock } from '../../../testing/datatable-controller.mock';
 import { RowIndex } from '../../types/internal.types';
 import { columnsByPinArr, gridColumnTemplate } from '../../utils/column';
 import { toInternalColumn } from '../../utils/column-helper';
@@ -34,7 +35,7 @@ describe('DataTableBodyRowComponent', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [provideDatatableConfigurationMock()]
+      providers: [provideDatatableConfigurationMock(), provideDatatableControllerMock({})]
     });
     fixture = TestBed.createComponent(TestHostComponent);
     component = fixture.componentInstance;

@@ -11,6 +11,7 @@ import {
   KeyValueDiffer,
   KeyValueDiffers,
   output,
+  signal,
   viewChildren
 } from '@angular/core';
 
@@ -19,6 +20,7 @@ import { ActivateEvent, Row, RowOrGroup, TreeStatus } from '../../types/public.t
 import { TableColumn } from '../../types/table-column.type';
 import { columnGroupWidths, columnsByPin, columnsByPinArr } from '../../utils/column';
 import { ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, ENTER } from '../../utils/keys';
+import { DatatableController } from '../datatable-controller';
 import { DataTableBodyCellComponent } from './body-cell.component';
 
 @Component({
@@ -74,9 +76,9 @@ export class DataTableBodyRowComponent<TRow extends Row = any> implements DoChec
   private _rowDiffer: KeyValueDiffer<keyof RowOrGroup<TRow>, any> = inject(KeyValueDiffers)
     .find({})
     .create();
+  private readonly controller = inject<DatatableController<TRow>>(DatatableController);
 
   readonly columns = input.required<TableColumnInternal[]>();
-  readonly expanded = input<boolean>();
   readonly rowClass = input<(row: TRow) => string | Record<string, boolean>>();
   readonly row = input.required<TRow>();
   readonly group = input<TRow[]>();
@@ -87,6 +89,13 @@ export class DataTableBodyRowComponent<TRow extends Row = any> implements DoChec
 
   readonly disabled = input<boolean>();
   readonly checkRowPropertyChanges = input(true, { transform: booleanAttribute });
+
+  private readonly rowDiffedCount = signal(0);
+
+  readonly expanded = computed(() => {
+    this.rowDiffedCount(); // Re-evaluate expansion when the row identity is mutated internally.
+    return this.controller.getRowExpanded(this.row());
+  });
 
   protected readonly cssClass = computed(() => {
     const rowClass = this.rowClass();
@@ -112,6 +121,7 @@ export class DataTableBodyRowComponent<TRow extends Row = any> implements DoChec
       return;
     }
     if (this._rowDiffer.diff(this.row())) {
+      this.rowDiffedCount.update(count => count + 1);
       this.cd.markForCheck();
     }
   }

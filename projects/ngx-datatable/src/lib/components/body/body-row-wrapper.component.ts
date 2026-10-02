@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 
 import { Row, RowDetailContext, RowOrGroup, ScrollToRowOptions } from '../../types/public.types';
+import { DatatableController } from '../datatable-controller';
 import { DatatableRowDetailDirective } from '../row-detail/row-detail.directive';
 
 @Component({
@@ -39,6 +40,7 @@ import { DatatableRowDetailDirective } from '../row-detail/row-detail.directive'
 export class DataTableRowWrapperComponent<TRow extends Row = any> implements DoCheck {
   private rowDiffer = inject(KeyValueDiffers).find({}).create<keyof RowOrGroup<TRow>, any>();
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly controller = inject<DatatableController<TRow>>(DatatableController);
 
   readonly rowDetail = input<DatatableRowDetailDirective>();
   readonly detailRowHeightFn = input.required<(row?: TRow, index?: number) => number | 'auto'>();
@@ -50,10 +52,15 @@ export class DataTableRowWrapperComponent<TRow extends Row = any> implements DoC
   }>();
 
   readonly rowIndex = input.required<number>();
-
-  readonly expanded = input(false, { transform: booleanAttribute });
   readonly checkRowPropertyChanges = input(true, { transform: booleanAttribute });
 
+  // This counter will be incremented every time the row object is mutated.
+  readonly rowDiffedCount = signal(0);
+
+  readonly expanded = computed(() => {
+    this.rowDiffedCount(); // Re-evaluate expansion when the row identity is mutated internally.
+    return this.controller.getRowExpanded(this.row());
+  });
   readonly detailsRowHeight = computed(() => this.detailRowHeightFn()(this.row(), this.rowIndex()));
   readonly context = computed<RowDetailContext<TRow>>(() => {
     this.rowDiffedCount(); // This allows us to get re-evaluated when the row was mutated internally.
@@ -64,9 +71,6 @@ export class DataTableRowWrapperComponent<TRow extends Row = any> implements DoC
       disabled: this.disabled()
     };
   });
-
-  // This counter will be incremented every time the row object is mutated.
-  readonly rowDiffedCount = signal(0);
 
   ngDoCheck(): void {
     if (!this.checkRowPropertyChanges()) {

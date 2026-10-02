@@ -1,11 +1,24 @@
-import { ChangeDetectorRef, inputBinding, signal, WritableSignal } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  inputBinding,
+  signal,
+  viewChild,
+  WritableSignal
+} from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
+import { RowOrGroup } from '../types/public.types';
 import { TableColumn } from '../types/table-column.type';
 import { DataTableBodyCellComponent } from './body/body-cell.component';
 import { DataTableBodyRowComponent } from './body/body-row.component';
+import { DataTableBodyComponent } from './body/body.component';
+import { DataTableColumnCellDirective } from './columns/column-cell.directive';
+import { DataTableColumnDirective } from './columns/column.directive';
 import { DatatableComponent } from './datatable.component';
+import { DatatableRowDetailTemplateDirective } from './row-detail/row-detail-template.directive';
+import { DatatableRowDetailDirective } from './row-detail/row-detail.directive';
 
 interface TestRow {
   name: string;
@@ -136,6 +149,81 @@ describe('DatatableComponent change-detection inputs', () => {
       // Old cell text is still rendered: the per-row KeyValueDiffer is
       // never consulted, so the in-place mutation is invisible.
       expect(cellText(0, 0)).toBe('Ada');
+    });
+
+    it('updates row expansion state when row identity is mutated in place', async () => {
+      interface IdentifiedRow {
+        id: number;
+        name: string;
+      }
+
+      @Component({
+        imports: [
+          DatatableComponent,
+          DatatableRowDetailDirective,
+          DatatableRowDetailTemplateDirective,
+          DataTableColumnDirective,
+          DataTableColumnCellDirective
+        ],
+        template: `
+          <ngx-datatable [rows]="rows()" [rowIdentity]="rowIdentity">
+            <ngx-datatable-row-detail [rowHeight]="50">
+              <ng-template let-row="row" ngx-datatable-row-detail-template>
+                Detail for {{ row.name }}
+              </ng-template>
+            </ngx-datatable-row-detail>
+            <ngx-datatable-column name="id">
+              <ng-template let-value="value" let-expanded="expanded" ngx-datatable-cell-template>
+                <span class="expanded-state">{{ value }}:{{ expanded }}</span>
+              </ng-template>
+            </ngx-datatable-column>
+          </ngx-datatable>
+        `
+      })
+      class RowExpansionHostComponent {
+        readonly rowDetail = viewChild.required<DatatableRowDetailDirective<IdentifiedRow>>(
+          DatatableRowDetailDirective
+        );
+        readonly rows = signal<IdentifiedRow[]>([
+          { id: 1, name: 'Ada' },
+          { id: 2, name: 'Grace' }
+        ]);
+        readonly rowIdentity = (row: RowOrGroup<IdentifiedRow>) => ('id' in row ? row.id : row);
+      }
+
+      const hostFixture = TestBed.createComponent(RowExpansionHostComponent);
+      const host = hostFixture.componentInstance;
+      await hostFixture.whenStable();
+
+      host.rowDetail().toggleExpandRow(host.rows()[0]);
+      await hostFixture.whenStable();
+
+      expect(hostFixture.nativeElement.querySelector('.datatable-row-detail')).not.toBeNull();
+      expect(hostFixture.nativeElement.querySelector('.expanded-state').textContent.trim()).toBe(
+        '1:true'
+      );
+
+      // Replace rows with copies; expansion stays active via rowIdentity.
+      host.rows.set(host.rows().map(row => ({ ...row })));
+      await hostFixture.whenStable();
+
+      expect(hostFixture.nativeElement.querySelector('.datatable-row-detail')).not.toBeNull();
+      expect(hostFixture.nativeElement.querySelector('.expanded-state').textContent.trim()).toBe(
+        '1:true'
+      );
+
+      // Mutate the identity property in place and mark the body dirty so
+      // ngDoCheck runs on the row wrapper and body row.
+      host.rows()[0].id = 999;
+      hostFixture.debugElement
+        .query(By.directive(DataTableBodyComponent))
+        .componentInstance.cd.markForCheck();
+      await hostFixture.whenStable();
+
+      expect(hostFixture.nativeElement.querySelector('.datatable-row-detail')).toBeNull();
+      expect(hostFixture.nativeElement.querySelector('.expanded-state').textContent.trim()).toBe(
+        '999:false'
+      );
     });
   });
 });

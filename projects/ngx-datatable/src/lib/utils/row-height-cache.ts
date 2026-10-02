@@ -32,7 +32,7 @@ export class RowHeightCache<TRow> {
     externalVirtual: boolean | undefined;
     indexOffset: number;
     rowCount: number;
-    rowExpansions: Set<TRow>;
+    isRowExpanded: (row: TRow) => boolean;
   }): void {
     const {
       rows,
@@ -41,7 +41,7 @@ export class RowHeightCache<TRow> {
       externalVirtual,
       indexOffset,
       rowCount,
-      rowExpansions
+      isRowExpanded
     } = details;
     const isFn = typeof rowHeight === 'function';
     const isDetailFn = typeof detailRowHeight === 'function';
@@ -70,8 +70,7 @@ export class RowHeightCache<TRow> {
 
       // Add the detail row height to the already expanded rows.
       // This is useful for the table that goes through a filter or sort.
-      const expanded = rowExpansions.has(row);
-      if (row && expanded) {
+      if (row && isRowExpanded(row)) {
         currentRowHeight += isDetailFn ? detailRowHeight(row, indexOffset + i) : detailRowHeight;
       }
 

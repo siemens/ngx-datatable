@@ -1,3 +1,24 @@
+# [27.2.0](https://github.com/siemens/ngx-datatable/compare/27.1.0...27.2.0) (2026-11-30)
+
+
+### Features
+
+* **header:** add hideHeader input ([b6bfc5b](https://github.com/siemens/ngx-datatable/commit/b6bfc5b43082bed4608d008a2bc747e2744dfc4e))
+
+
+### Bug Fixes
+
+* account for the vertical scrollbar in column widths ([0598958](https://github.com/siemens/ngx-datatable/commit/0598958303237eb60b4d897fe1cae232f8f7049a))
+* **body:** prevent ghost rows from overflowing the body ([0e9ffb4](https://github.com/siemens/ngx-datatable/commit/0e9ffb49a600fe84ddadad6aa2c1ece1e751badc))
+
+
+### DEPRECATIONS
+
+* **header:** The `headerHeight` input and config option should no longer be used.
+  Use CSS to define your header height instead.
+  To hide a header, use the new `hideHeader` input.
+* **datatable:** `DatatableComponent.correctedOffset` is internal; use `offset` instead.
+
 # [27.1.0](https://github.com/siemens/ngx-datatable/compare/27.0.3...27.1.0) (2026-09-22)
 
 

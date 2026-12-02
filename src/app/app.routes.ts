@@ -157,6 +157,11 @@ export const routes: Routes = [
         loadComponent: () => import('./tree/full-screen-tree.component').then(component => component.FullScreenTreeComponent)
     },
     {
+        path: 'grid-column',
+        data: { sourcePath: 'columns/grid-column.component.ts' },
+        loadComponent: () => import('./columns/grid-column.component').then(component => component.GridColumnComponent)
+    },
+    {
         path: 'header-customization',
         data: { sourcePath: 'templates/header-customization.component.ts' },
         loadComponent: () => import('./templates/header-customization.component').then(component => component.HeaderCustomizationComponent)

@@ -30,8 +30,15 @@
 }
 
 .datatable-header-cell-label {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.datatable-header-cell-label-content {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .datatable-header-cell-actions {
@@ -43,6 +50,7 @@
   line-height: 100%;
   vertical-align: middle;
   display: inline-block;
+  flex-shrink: 0;
   cursor: pointer;
 }
 

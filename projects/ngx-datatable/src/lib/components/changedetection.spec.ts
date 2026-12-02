@@ -53,8 +53,8 @@ describe('DatatableComponent change-detection inputs', () => {
       rowsSig().push({ name: 'Hedy' });
       // The in-place push leaves all signal references untouched, so
       // nothing dirties the OnPush datatable on its own. Marking it
-      // dirty manually triggers its `ngDoCheck`, which is what runs the
-      // IterableDiffer.
+      // dirty manually triggers its `ngDoCheck`, which checks for
+      // in-place list mutations.
       fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
       await fixture.whenStable();
 
@@ -70,9 +70,42 @@ describe('DatatableComponent change-detection inputs', () => {
       fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
       await fixture.whenStable();
 
-      // Row count stays at 2: the IterableDiffer is never consulted, so
+      // Row count stays at 2: in-place list checking is disabled, so
       // the in-place push is invisible to the table.
       expect(renderedRowCount()).toBe(2);
+    });
+
+    it('renders rows appended while disabled once re-enabled', async () => {
+      checkRowListChanges.set(false);
+      await fixture.whenStable();
+
+      rowsSig().push({ name: 'Hedy' });
+      fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+      await fixture.whenStable();
+      expect(renderedRowCount()).toBe(2);
+
+      checkRowListChanges.set(true);
+      await fixture.whenStable();
+      expect(renderedRowCount()).toBe(3);
+    });
+
+    it('stays fast with large sparse rows (#908)', async () => {
+      const rows = new Array<TestRow>(100_000);
+      rows[0] = { name: 'Ada' };
+      const start = performance.now();
+      const sparseFixture = TestBed.createComponent(DatatableComponent<TestRow>, {
+        bindings: [
+          inputBinding('columns', signal([{ prop: 'name' }])),
+          inputBinding('rows', signal(rows)),
+          inputBinding('externalPaging', signal(true)),
+          inputBinding('scrollbarV', signal(true)),
+          inputBinding('rowHeight', signal(50)),
+          inputBinding('count', signal(rows.length))
+        ]
+      });
+      await sparseFixture.whenStable();
+
+      expect(performance.now() - start).toBeLessThan(1000);
     });
   });
 

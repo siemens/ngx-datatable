@@ -12,8 +12,6 @@ import {
   ElementRef,
   inject,
   input,
-  IterableDiffer,
-  IterableDiffers,
   model,
   numberAttribute,
   OnDestroy,
@@ -57,6 +55,7 @@ import {
   TreeStatus
 } from '../types/public.types';
 import { TableColumn } from '../types/table-column.type';
+import { ArrayDiffer } from '../utils/array-differ';
 import { columnGroupWidths, columnsByPin } from '../utils/column';
 import { toInternalColumn, toPublicColumn } from '../utils/column-helper';
 import { columnModeStrategyFactories } from '../utils/column-mode-strategy';
@@ -123,7 +122,6 @@ export class DatatableComponent<TRow extends Row = any>
 {
   private cd = inject(ChangeDetectorRef);
   element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  rowDiffer: IterableDiffer<TRow | undefined> = inject(IterableDiffers).find([]).create();
   private readonly globalConfiguration: NgxDatatableConfig =
     inject(NGX_DATATABLE_CONFIG, { optional: true }) ??
     // This is the old injection token for backward compatibility.
@@ -455,9 +453,9 @@ export class DatatableComponent<TRow extends Row = any>
   readonly enableClearingSortState = input(false, { transform: booleanAttribute });
 
   /**
-   * Controls whether the datatable runs an {@link IterableDiffer} against the
-   * `rows` input on every change detection cycle to detect additions, removals
-   * and reorderings that happen in-place on the same array reference.
+   * Controls whether the datatable checks the `rows` input on every change
+   * detection cycle to detect additions, removals, replacements and reorderings
+   * that happen in-place on the same array reference.
    *
    * Enabled by default. Set to `false` as a performance optimization when you
    * always pass a new `rows` array reference on updates.
@@ -609,12 +607,16 @@ export class DatatableComponent<TRow extends Row = any>
    */
   readonly rowCount = this.controller.rowCount;
 
-  /** This counter is increased, when the rowDiffer detects a change. This will cause an update of _internalRows. */
+  /** This counter is increased when in-place changes to `rows` are detected, triggering an update of `_internalRows`. */
   private readonly _rowDiffCount = signal(0);
+  private readonly rowListDiffer = computed(() =>
+    this.checkRowListChanges() ? new ArrayDiffer<TRow | undefined>() : undefined
+  );
 
   _offsetX = 0;
   readonly _internalRows = computed(() => {
     this._rowDiffCount(); // to trigger recalculation when row differ detects a change
+    this.checkRowListChanges(); // refresh rows when row list checking is toggled
     let rows = this.rows()?.slice() ?? [];
 
     const sorts = this.sorts();
@@ -648,6 +650,7 @@ export class DatatableComponent<TRow extends Row = any>
 
     if (!groupedRows && groupRowsBy) {
       this._rowDiffCount(); // to trigger recalculation when row differ detects a change
+      this.checkRowListChanges(); // refresh rows when row list checking is toggled
       groupedRows = this.groupArrayBy(this.rows() ?? [], groupRowsBy);
     }
 
@@ -765,8 +768,7 @@ export class DatatableComponent<TRow extends Row = any>
    * Lifecycle hook that is called when Angular dirty checks a directive.
    */
   ngDoCheck(): void {
-    const rowDiffers = this.checkRowListChanges() ? this.rowDiffer.diff(this.rows()) : null;
-    if (rowDiffers || this.disableRowCheck()) {
+    if (this.rowListDiffer()?.hasInPlaceChanges(this.rows()) || this.disableRowCheck()) {
       this._rowDiffCount.update(count => count + 1);
       this.cd.markForCheck();
     }

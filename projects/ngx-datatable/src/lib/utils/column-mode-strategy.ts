@@ -4,6 +4,7 @@ import { BaseColumnModeStrategy } from './base-column-mode-strategy';
 import { columnsByPinArr, gridColumnTemplate } from './column';
 import { FlexColumnModeStrategy } from './flex-column-mode-strategy';
 import { ForceColumnModeStrategy } from './force-column-mode-strategy';
+import { GridColumnModeStrategy } from './grid-column-mode-strategy';
 
 export interface ColumnLayoutContext {
   columns: TableColumnInternal[];
@@ -36,5 +37,6 @@ export class StandardColumnModeStrategy extends BaseColumnModeStrategy {
 export const columnModeStrategyFactories: Record<ColumnMode, () => ColumnModeStrategy> = {
   standard: () => new StandardColumnModeStrategy(),
   flex: () => new FlexColumnModeStrategy(),
-  force: () => new ForceColumnModeStrategy()
+  force: () => new ForceColumnModeStrategy(),
+  grid: () => new GridColumnModeStrategy()
 };

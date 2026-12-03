@@ -32,6 +32,7 @@ describe('Column mode strategies', () => {
     expect(columnModeStrategyFactories.standard()).toBeInstanceOf(StandardColumnModeStrategy);
     expect(columnModeStrategyFactories.flex()).toBeInstanceOf(FlexColumnModeStrategy);
     expect(columnModeStrategyFactories.force()).toBeInstanceOf(ForceColumnModeStrategy);
+    expect(columnModeStrategyFactories.grid()).toBeInstanceOf(GridColumnModeStrategy);
     expect(columnModeStrategyFactories.flex()).not.toBe(columnModeStrategyFactories.flex());
   });
 

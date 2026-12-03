@@ -162,6 +162,7 @@ export class DataTableHeaderCellComponent implements OnInit {
     event: MouseEvent;
     column: TableColumnInternal;
   }>();
+  readonly resizeStart = output<TableColumnInternal>();
   readonly resize = output<{ width: number; column: TableColumnInternal }>();
   readonly resizing = output<{ width: number; column: TableColumnInternal }>();
   readonly dragStart = output<DragEvent>();
@@ -313,6 +314,7 @@ export class DataTableHeaderCellComponent implements OnInit {
 
   protected onMousedown(): void {
     this.initialWidth = this.element.clientWidth;
+    this.resizeStart.emit(this.column());
   }
 
   protected onMouseup(): void {

@@ -1,7 +1,7 @@
 # Column Modes
 
 Column modes allow you to have a variety of different ways to apply column width distribution
-to the columns. The table comes with 3 modes; `standard`, `flex`, `force`.
+to the columns. The table comes with 4 modes; `standard`, `flex`, `force`, `grid`.
 
 ## Standard
 
@@ -41,3 +41,29 @@ Force is usually the ideal column distribution method when columns do not need
 to be a fixed sized.
 
 {{ datatable_example('src/app/columns/force-column.component.ts', 'force-column', '400px') }}
+
+## Grid
+
+Grid mode sizes the columns like CSS grid tracks. The rules are:
+
+- A column `width` is either a number or `px` string (fixed size) or an `fr` string
+  (a share of the space left after all fixed columns), e.g. `width="1fr"` or `[width]="'2fr'"`.
+  In the other column modes, `fr` widths are not supported and the default column width is used instead.
+
+- `minWidth` is always in pixels and is respected by every column.
+
+- `maxWidth` is **not** supported, because CSS grid has no equivalent. It is ignored,
+  including when resizing a column.
+
+- When a column is resized, all `fr` columns are updated to the `fr` value matching
+  their current pixel width, so the distribution of the other columns does not change.
+  Columns using `px` keep their size, except for the resized column which uses the new size.
+
+- A resized column can only grow as far as the other `fr` columns can shrink down to their
+  `minWidth` (or `20px` if they have none), so no column collapses while resizing.
+  This applies to `px` and `fr` columns. If there are no other `fr` columns, a `px` column keeps
+  the requested size, and the only `fr` column always fills the remaining space.
+
+- Fractions that add up to less than `1` are scaled, so the columns always fill the table.
+
+{{ datatable_example('src/app/columns/grid-column.component.ts', 'grid-column', '400px') }}

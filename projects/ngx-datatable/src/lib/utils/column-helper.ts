@@ -21,6 +21,7 @@ export const toInternalColumn = <T extends Row>(
     // isTreeColumn as true, we take only the first one
     const isTreeColumn = !!column.isTreeColumn && !hasTreeColumn;
     hasTreeColumn = hasTreeColumn || isTreeColumn;
+    const widthSize = parseColumnWidth(column.width);
     // TODO: add check if prop or name is provided if sorting is enabled.
 
     return {
@@ -35,7 +36,7 @@ export const toInternalColumn = <T extends Row>(
       comparator: column.comparator ?? orderByComparator,
       draggable: column.draggable ?? true,
       canAutoResize: column.canAutoResize ?? true,
-      width: signal(column.width ?? defaultColumnWidth),
+      width: signal(widthSize?.unit === 'px' ? widthSize.value : defaultColumnWidth),
       sortIndex: signal(index),
       isTreeColumn,
       // in case of the directive, those are getters, so call them explicitly.
@@ -48,6 +49,25 @@ export const toInternalColumn = <T extends Row>(
       treeToggleTemplate: column.treeToggleTemplate
     } as TableColumnInternal; // TS cannot cast here
   });
+};
+
+export interface ColumnTrackSize {
+  unit: 'px' | 'fr';
+  value: number;
+}
+
+const columnWidthPattern = /^\s*(\d+(?:\.\d*)?|\.\d+)(px|fr)\s*$/;
+
+/**
+ * Parses a column width into a CSS grid track size. Numbers are pixel sizes,
+ * strings must be a non-negative `px` or `fr` size. Returns `undefined` otherwise.
+ */
+export const parseColumnWidth = (width: unknown): ColumnTrackSize | undefined => {
+  if (typeof width === 'number') {
+    return Number.isFinite(width) && width >= 0 ? { unit: 'px', value: width } : undefined;
+  }
+  const match = typeof width === 'string' ? columnWidthPattern.exec(width) : null;
+  return match ? { unit: match[2] as ColumnTrackSize['unit'], value: Number(match[1]) } : undefined;
 };
 
 export const toPublicColumn = (column: TableColumnInternal): TableColumn => {

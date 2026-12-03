@@ -131,11 +131,13 @@ export class ResizingTable {
     await userEvent.hover(this.header(prop));
     await expect.element(this.handle(prop)).toBeVisible();
     const source = this.handle(prop)!.getBoundingClientRect();
-    const target = this.grid.element().getBoundingClientRect();
+    // Drop on the body: Playwright requires the drop point to hit the target, and
+    // a drag may end beyond the table edge (e.g. to test resize limits).
+    const target = document.body.getBoundingClientRect();
     // userEvent uses the browser provider's real mouse input, including pointer
     // capture and bubbling through the draggable/header/datatable components.
     // eslint-disable-next-line @angular-eslint/no-experimental
-    await userEvent.dragAndDrop(this.handle(prop)!, this.grid, {
+    await userEvent.dragAndDrop(this.handle(prop)!, document.body, {
       sourcePosition: { x: source.width / 2, y: source.height / 2 },
       targetPosition: {
         x: source.left + source.width / 2 + delta - target.left,

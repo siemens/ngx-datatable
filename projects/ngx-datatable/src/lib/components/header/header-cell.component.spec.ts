@@ -78,6 +78,13 @@ describe('DataTableHeaderCellComponent', () => {
     });
   });
 
+  it('should emit the column when the resize starts', async () => {
+    vi.spyOn(component.resizeStart, 'emit');
+    await harness.resizeCell(0, 100);
+    expect(component.resizeStart.emit).toHaveBeenCalledTimes(1);
+    expect(component.resizeStart.emit).toHaveBeenCalledWith(component.column());
+  });
+
   it('should emit sort event', async () => {
     vi.spyOn(component.sort, 'emit');
     await harness.applySort();

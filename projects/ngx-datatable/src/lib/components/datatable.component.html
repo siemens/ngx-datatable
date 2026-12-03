@@ -20,6 +20,7 @@
         [selectionType]="selectionType()"
         [enableClearingSortState]="enableClearingSortState()"
         (sort)="onColumnSort($event)"
+        (resizeStart)="onColumnResizeStart($event)"
         (resize)="onColumnResize($event)"
         (resizing)="onColumnResizing($event)"
         (reorder)="onColumnReorder($event)"

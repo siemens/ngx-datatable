@@ -16,6 +16,12 @@ import {
 export type TableColumnProp = string | number;
 
 /**
+ * Column width. Numbers and `px` strings are pixel widths; `fr` strings are
+ * only supported by the `grid` column mode.
+ */
+export type TableColumnWidth = number | `${number}px` | `${number}fr`;
+
+/**
  * Context provided to a cell value transformer.
  */
 export interface CellValueTransformContext<TRow extends Row = any> {
@@ -65,9 +71,10 @@ export interface TableColumn<TRow extends Row = any> {
   maxWidth?: number;
 
   /**
-   * Default column width in pixels. Default value: `150`.
+   * Column width in pixels (a number or a `px` string), or an `fr` size
+   * (e.g. `"1fr"`) when using `grid` column mode. Default value: `150`.
    */
-  width?: number;
+  width?: TableColumnWidth;
 
   /**
    * Whether the user can manually resize the column. Default value: `true`.

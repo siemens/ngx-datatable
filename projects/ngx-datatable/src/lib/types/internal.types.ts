@@ -53,6 +53,11 @@ export interface CellActiveEvent<TRow> {
   treeStatus?: TreeStatus;
 }
 
+export interface ColumnTrackSize {
+  unit: 'px' | 'fr';
+  value: number;
+}
+
 export interface BaseTableColumnInternal<TRow extends Row = any> extends Omit<
   TableColumn<TRow>,
   'width'
@@ -74,6 +79,11 @@ export interface BaseTableColumnInternal<TRow extends Row = any> extends Omit<
   // Those properties are never null on the internal type:
   name: string;
   width: WritableSignal<number>;
+  /**
+   * Configured CSS grid track size, updated when the column is resized.
+   * Only used by the grid column mode, `width` holds the rendered pixel width.
+   */
+  trackSize: WritableSignal<ColumnTrackSize>;
   /** Current position in the internal column order. */
   sortIndex: WritableSignal<number>;
   prop: TableColumnProp;

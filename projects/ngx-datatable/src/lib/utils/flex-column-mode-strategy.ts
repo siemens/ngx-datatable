@@ -2,10 +2,11 @@ import { untracked } from '@angular/core';
 
 import { TableColumnGroup, TableColumnInternal } from '../types/internal.types';
 import { TableColumnProp } from '../types/table-column.type';
+import { BaseColumnModeStrategy } from './base-column-mode-strategy';
 import { columnsByPin, columnsByPinArr, columnTotalWidth, gridColumnTemplate } from './column';
-import { ColumnLayoutContext, ColumnModeStrategy } from './column-mode-strategy';
+import type { ColumnLayoutContext } from './column-mode-strategy';
 
-export class FlexColumnModeStrategy implements ColumnModeStrategy {
+export class FlexColumnModeStrategy extends BaseColumnModeStrategy {
   gridColumnTemplate(columns: TableColumnInternal[]): string {
     return gridColumnTemplate(columnsByPinArr(columns));
   }

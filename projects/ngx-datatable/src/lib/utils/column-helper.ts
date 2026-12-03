@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 
-import { TableColumnInternal } from '../types/internal.types';
+import { ColumnTrackSize, TableColumnInternal } from '../types/internal.types';
 import { Row } from '../types/public.types';
 import { TableColumn } from '../types/table-column.type';
 import { camelCase, deCamelCase } from './camel-case';
@@ -37,6 +37,7 @@ export const toInternalColumn = <T extends Row>(
       draggable: column.draggable ?? true,
       canAutoResize: column.canAutoResize ?? true,
       width: signal(widthSize?.unit === 'px' ? widthSize.value : defaultColumnWidth),
+      trackSize: signal(widthSize ?? { unit: 'px', value: defaultColumnWidth }),
       sortIndex: signal(index),
       isTreeColumn,
       // in case of the directive, those are getters, so call them explicitly.
@@ -50,11 +51,6 @@ export const toInternalColumn = <T extends Row>(
     } as TableColumnInternal; // TS cannot cast here
   });
 };
-
-export interface ColumnTrackSize {
-  unit: 'px' | 'fr';
-  value: number;
-}
 
 const columnWidthPattern = /^\s*(\d+(?:\.\d*)?|\.\d+)(px|fr)\s*$/;
 

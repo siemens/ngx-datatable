@@ -204,7 +204,8 @@ export class DatatableComponent<TRow extends Row = any>
 
   /**
    * Column width distribution mode. `standard` uses configured widths, `flex`
-   * uses the flex-grow algorithm, and `force` distributes space proportionally.
+   * uses the flex-grow algorithm, `force` distributes space proportionally,
+   * and `grid` supports pixel and fractional CSS grid column sizes.
    */
   readonly columnMode = input<ColumnMode | keyof typeof ColumnMode>('standard');
 

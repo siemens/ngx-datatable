@@ -10,6 +10,7 @@ import {
 import { emptyStringGetter } from './column-prop-getters';
 import { FlexColumnModeStrategy } from './flex-column-mode-strategy';
 import { ForceColumnModeStrategy } from './force-column-mode-strategy';
+import { GRID_RESIZE_MIN_TRACK_WIDTH, GridColumnModeStrategy } from './grid-column-mode-strategy';
 import { orderByComparator } from './sort';
 
 const context = (
@@ -32,6 +33,26 @@ describe('Column mode strategies', () => {
     expect(columnModeStrategyFactories.flex()).toBeInstanceOf(FlexColumnModeStrategy);
     expect(columnModeStrategyFactories.force()).toBeInstanceOf(ForceColumnModeStrategy);
     expect(columnModeStrategyFactories.flex()).not.toBe(columnModeStrategyFactories.flex());
+  });
+
+  it('limits the resized width to the minimum and maximum width, except in grid mode', () => {
+    const [column] = toInternalColumn([{ prop: 'id', minWidth: 50, maxWidth: 200 }]);
+
+    for (const strategy of [
+      new StandardColumnModeStrategy(),
+      new FlexColumnModeStrategy(),
+      new ForceColumnModeStrategy()
+    ]) {
+      expect(strategy.resizing(column, 20)).toBe(50);
+      expect(strategy.resizing(column, 120)).toBe(120);
+      expect(strategy.resizing(column, 300)).toBe(200);
+      expect(strategy.resizeEnd(column, 20)).toBe(50);
+      expect(strategy.resizeEnd(column, 300)).toBe(200);
+    }
+
+    const grid = new GridColumnModeStrategy();
+    expect(grid.resizing(column, 20)).toBe(50);
+    expect(grid.resizeEnd(column, 300)).toBe(300);
   });
 
   describe('ForceColumnModeStrategy', () => {
@@ -92,6 +113,188 @@ describe('Column mode strategies', () => {
 
         expect(columns.map(c => c.width())).toEqual([110, 130, 150]);
       });
+    });
+  });
+
+  describe('GridColumnModeStrategy', () => {
+    const strategy = new GridColumnModeStrategy();
+    const widths = (columns: TableColumnInternal[]) => columns.map(column => column.width());
+    const resize = (
+      columns: TableColumnInternal[],
+      index: number,
+      newWidth: number,
+      width: number
+    ) => {
+      columns[index].width.set(newWidth);
+      strategy.recalculate(context(columns, width, index));
+    };
+
+    it('distributes fractional tracks, enforces minimum widths, and ignores maximum widths', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '1fr', minWidth: 150 },
+        { prop: 'name', width: '2fr', maxWidth: 200 },
+        { prop: 'email', width: '100px', minWidth: 120 },
+        { prop: 'age', width: 80 }
+      ]);
+
+      strategy.recalculate(context(columns, 600));
+
+      expect(widths(columns)).toEqual([150, 250, 120, 80]);
+      expect(strategy.gridColumnTemplate(columns)).toBe(
+        'minmax(150px, 1fr) minmax(0px, 2fr) 120px 80px'
+      );
+    });
+
+    it('updates fractional tracks to their pixel widths when a column is resized', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '1fr' },
+        { prop: 'name', width: '2fr' }
+      ]);
+
+      strategy.recalculate(context(columns, 300));
+      resize(columns, 0, 120, 300);
+
+      expect(widths(columns)).toEqual([120, 180]);
+      expect(strategy.gridColumnTemplate(columns)).toBe('minmax(0px, 120fr) minmax(0px, 180fr)');
+
+      strategy.recalculate(context(columns, 600));
+      expect(widths(columns)).toEqual([240, 360]);
+    });
+
+    it('derives every resize step from the tracks before the resize', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '1fr' },
+        { prop: 'name', width: '1fr' },
+        { prop: 'email', width: '1fr', minWidth: 100 }
+      ]);
+      const resizeTo = (newWidth: number, end = false) => {
+        const limited = end
+          ? strategy.resizeEnd(columns[0], newWidth)
+          : strategy.resizing(columns[0], newWidth);
+        resize(columns, 0, limited, 600);
+      };
+
+      strategy.recalculate(context(columns, 600));
+      strategy.resizeStart();
+      resizeTo(450);
+      expect(widths(columns)).toEqual([450, 50, 100]);
+      resizeTo(200);
+      expect(widths(columns)).toEqual([200, 200, 200]);
+      expect(strategy.gridColumnTemplate(columns)).toBe(
+        'minmax(0px, 200fr) minmax(0px, 200fr) minmax(100px, 200fr)'
+      );
+      resizeTo(200, true);
+      expect(widths(columns)).toEqual([200, 200, 200]);
+
+      strategy.recalculate(context(columns, 900));
+      expect(widths(columns)).toEqual([300, 300, 300]);
+    });
+
+    it('keeps a resized pixel column at its new width', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '100px' },
+        { prop: 'name', width: '1fr' }
+      ]);
+
+      strategy.recalculate(context(columns, 400));
+      resize(columns, 0, 160, 400);
+
+      expect(strategy.gridColumnTemplate(columns)).toBe('160px minmax(0px, 240fr)');
+      strategy.recalculate(context(columns, 500));
+      expect(widths(columns)).toEqual([160, 340]);
+    });
+
+    it('limits a resized fractional column so the other tracks keep their minimum width', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '1fr' },
+        { prop: 'name', width: '1fr', minWidth: 100 }
+      ]);
+
+      strategy.recalculate(context(columns, 400));
+      resize(columns, 0, 350, 400);
+
+      expect(widths(columns)).toEqual([300, 100]);
+      expect(strategy.gridColumnTemplate(columns)).toBe('minmax(0px, 300fr) minmax(100px, 100fr)');
+    });
+
+    it('lets the only fractional column keep filling the remaining space when resized', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '100px' },
+        { prop: 'name', width: '1fr' }
+      ]);
+
+      strategy.recalculate(context(columns, 400));
+      resize(columns, 1, 200, 400);
+
+      expect(widths(columns)).toEqual([100, 300]);
+    });
+
+    it('keeps other fractional tracks at a fallback minimum so they can grow again', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '1fr' },
+        { prop: 'name', width: '1fr' },
+        { prop: 'email', width: '10fr' }
+      ]);
+
+      strategy.recalculate(context(columns, 400));
+      resize(columns, 0, 450, 400);
+
+      expect(widths(columns)).toEqual([
+        400 - 2 * GRID_RESIZE_MIN_TRACK_WIDTH,
+        GRID_RESIZE_MIN_TRACK_WIDTH,
+        GRID_RESIZE_MIN_TRACK_WIDTH
+      ]);
+      strategy.recalculate(context(columns, 800));
+      expect(widths(columns)).toEqual([720, 40, 40]);
+    });
+
+    it('limits a resized pixel column to the space the fractional tracks can give up', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '100px' },
+        { prop: 'name', width: '1fr', minWidth: 50 }
+      ]);
+
+      strategy.recalculate(context(columns, 400));
+      resize(columns, 0, 700, 400);
+
+      expect(widths(columns)).toEqual([350, 50]);
+      expect(strategy.gridColumnTemplate(columns)).toBe('350px minmax(50px, 50fr)');
+    });
+
+    it('keeps the requested width of a resized pixel column without fractional tracks', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '100px' },
+        { prop: 'name', width: 100 }
+      ]);
+
+      strategy.recalculate(context(columns, 400));
+      resize(columns, 0, 500, 400);
+
+      expect(widths(columns)).toEqual([500, 100]);
+    });
+
+    it('gives fractional tracks their minimum width when no space is left', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '300px' },
+        { prop: 'name', width: '1fr', minWidth: 60 },
+        { prop: 'email', width: '1fr' }
+      ]);
+
+      strategy.recalculate(context(columns, 200));
+
+      expect(widths(columns)).toEqual([300, 60, 0]);
+    });
+
+    it('scales fractions below one so they fill the available space', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '0.2fr' },
+        { prop: 'name', width: '0.3fr' }
+      ]);
+
+      strategy.recalculate(context(columns, 500));
+
+      expect(widths(columns)).toEqual([200, 300]);
+      expect(strategy.gridColumnTemplate(columns)).toBe('minmax(0px, 0.4fr) minmax(0px, 0.6fr)');
     });
   });
 

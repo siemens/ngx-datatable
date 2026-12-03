@@ -1,10 +1,11 @@
 import { untracked } from '@angular/core';
 
 import { TableColumnInternal } from '../types/internal.types';
+import { BaseColumnModeStrategy } from './base-column-mode-strategy';
 import { columnsByPinArr, gridColumnTemplate } from './column';
-import { ColumnLayoutContext, ColumnModeStrategy } from './column-mode-strategy';
+import type { ColumnLayoutContext } from './column-mode-strategy';
 
-export class ForceColumnModeStrategy implements ColumnModeStrategy {
+export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
   gridColumnTemplate(columns: TableColumnInternal[]): string {
     return gridColumnTemplate(columnsByPinArr(columns));
   }

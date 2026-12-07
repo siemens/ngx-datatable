@@ -7,6 +7,17 @@ import { columnsByPin, columnsByPinArr, columnTotalWidth, gridColumnTemplate } f
 import type { ColumnLayoutContext } from './column-mode-strategy';
 
 export class FlexColumnModeStrategy extends BaseColumnModeStrategy {
+  override resizing(column: TableColumnInternal, width: number): number {
+    // Stop auto-resizing columns the user manually resizes.
+    column.canAutoResize = false;
+    return super.resizing(column, width);
+  }
+
+  override resizeEnd(column: TableColumnInternal, width: number): number {
+    column.canAutoResize = false;
+    return super.resizeEnd(column, width);
+  }
+
   gridColumnTemplate(columns: TableColumnInternal[]): string {
     return gridColumnTemplate(columnsByPinArr(columns));
   }
@@ -37,10 +48,6 @@ export class FlexColumnModeStrategy extends BaseColumnModeStrategy {
 
     // Calculate the available width and flexGrow points for resizable columns.
     for (const column of columns) {
-      if (column.$$oldWidth) {
-        // Stop auto-resizing manually resized columns.
-        column.canAutoResize = false;
-      }
       if (!column.canAutoResize) {
         remainingWidth -= column.width();
         totalFlexGrow -= column.flexGrow ?? 0;

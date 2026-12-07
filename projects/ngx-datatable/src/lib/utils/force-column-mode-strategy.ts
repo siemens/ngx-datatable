@@ -6,6 +6,22 @@ import { columnsByPinArr, gridColumnTemplate } from './column';
 import type { ColumnLayoutContext } from './column-mode-strategy';
 
 export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
+  private resizingColumn?: TableColumnInternal;
+
+  override resizeStart(column: TableColumnInternal): void {
+    this.resizingColumn = column;
+  }
+
+  override resizing(column: TableColumnInternal, width: number): number {
+    this.resizingColumn = column;
+    return super.resizing(column, width);
+  }
+
+  override resizeEnd(column: TableColumnInternal, width: number): number {
+    this.resizingColumn = column;
+    return super.resizeEnd(column, width);
+  }
+
   gridColumnTemplate(columns: TableColumnInternal[]): string {
     return gridColumnTemplate(columnsByPinArr(columns));
   }
@@ -21,11 +37,15 @@ export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
   private distribute({
     columns,
     width,
-    forceIdx,
     allowBleed,
     defaultColumnWidth,
     verticalScrollWidth
   }: ColumnLayoutContext): void {
+    // Only redistribute to the right of the column being resized; otherwise
+    // (e.g. on a table width change) treat it as if no column was resized.
+    const forceIdx = this.resizingColumn ? columns.indexOf(this.resizingColumn) : -1;
+    this.resizingColumn = undefined;
+
     const columnsToResize = columns
       .slice(forceIdx + 1, columns.length)
       .filter(c => c.canAutoResize !== false);

@@ -15,12 +15,10 @@ import { orderByComparator } from './sort';
 const context = (
   columns: TableColumnInternal[],
   width: number,
-  forceIdx = -1,
   allowBleed = false
 ): ColumnLayoutContext => ({
   columns,
   width,
-  forceIdx,
   allowBleed,
   defaultColumnWidth: 150,
   verticalScrollWidth: 0
@@ -60,7 +58,8 @@ describe('Column mode strategies', () => {
           { prop: 'email', width: 250, canAutoResize: true }
         ]);
 
-        strategy.recalculate(context(columns, 750, 1, true)); // Column 2 expanded from 250 to 400
+        strategy.resizeStart(columns[1]); // Column 2 expanded from 250 to 400
+        strategy.recalculate(context(columns, 750, true));
 
         expect(columns[0].width()).toBe(250); // Not changed
         expect(columns[1].width()).toBe(400);
@@ -76,7 +75,8 @@ describe('Column mode strategies', () => {
           { prop: 'email', width: 250, canAutoResize: true }
         ]);
 
-        strategy.recalculate(context(columns, 750, 1, true)); // Column 2 contracted from 250 to 180
+        strategy.resizeStart(columns[1]); // Column 2 contracted from 250 to 180
+        strategy.recalculate(context(columns, 750, true));
 
         expect(columns[0].width()).toBe(250); // Not changed
         expect(columns[1].width()).toBe(180);
@@ -230,7 +230,6 @@ describe('Column mode strategies', () => {
             $$id: 'id2',
             $$valueGetter: emptyStringGetter,
             $$originalColumn: {},
-            $$oldWidth: 100,
             comparator: orderByComparator,
             prop: 'id2',
             sortable: false,
@@ -254,6 +253,7 @@ describe('Column mode strategies', () => {
           }
         ];
 
+        strategy.resizeEnd(cols[1], 200); // Column 2 manually resized, stops auto-resizing
         strategy.recalculate(context(cols, 500));
         expect(cols.map(c => c.width())).toEqual([100, 200, 200]);
       });

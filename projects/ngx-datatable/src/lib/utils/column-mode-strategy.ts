@@ -8,7 +8,6 @@ import { ForceColumnModeStrategy } from './force-column-mode-strategy';
 export interface ColumnLayoutContext {
   columns: TableColumnInternal[];
   width: number;
-  forceIdx: number;
   allowBleed: boolean;
   defaultColumnWidth: number;
   verticalScrollWidth: number;

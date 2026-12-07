@@ -60,9 +60,6 @@ export interface BaseTableColumnInternal<TRow extends Row = any> extends Omit<
   /** Internal unique id */
   $$id: string;
 
-  /** Internal for column width distributions */
-  $$oldWidth?: number;
-
   /** Internal for setColumnDefaults */
   $$valueGetter: ValueGetter;
 

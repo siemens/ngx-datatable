@@ -34,6 +34,22 @@ describe('Column mode strategies', () => {
     expect(columnModeStrategyFactories.flex()).not.toBe(columnModeStrategyFactories.flex());
   });
 
+  it('limits the resized width to the minimum and maximum width', () => {
+    const [column] = toInternalColumn([{ prop: 'id', minWidth: 50, maxWidth: 200 }]);
+
+    for (const strategy of [
+      new StandardColumnModeStrategy(),
+      new FlexColumnModeStrategy(),
+      new ForceColumnModeStrategy()
+    ]) {
+      expect(strategy.resizing(column, 20)).toBe(50);
+      expect(strategy.resizing(column, 120)).toBe(120);
+      expect(strategy.resizing(column, 300)).toBe(200);
+      expect(strategy.resizeEnd(column, 20)).toBe(50);
+      expect(strategy.resizeEnd(column, 300)).toBe(200);
+    }
+  });
+
   describe('ForceColumnModeStrategy', () => {
     const strategy = new ForceColumnModeStrategy();
     describe('when column expanded', () => {

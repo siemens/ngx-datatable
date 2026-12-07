@@ -10,6 +10,11 @@ import { DataTableColumnDirective } from './column.directive';
   imports: [DataTableColumnDirective],
   template: `
     <ngx-datatable-column id="t1" />
+    <ngx-datatable-column id="fr" width="1.5fr" />
+    <ngx-datatable-column id="px" width=" 120px " />
+    <ngx-datatable-column id="plain" width="80" />
+    <ngx-datatable-column id="invalid" width="1 fr" />
+    <ngx-datatable-column id="unset" [width]="undefined" />
     <ngx-datatable-column id="t2" [name]="columnName()">
       <ng-template />
       <ng-template />
@@ -72,6 +77,27 @@ describe('DataTableColumnDirective', () => {
       expect(directive.width()).toBeUndefined();
       expect(directive.maxWidth()).toBeUndefined();
       expect(directive.treeLevelIndent()).toBeUndefined();
+    });
+  });
+
+  describe('width', () => {
+    const widthOf = (id: string) =>
+      fixture.debugElement
+        .query(By.css(`#${id}`))
+        .injector.get(DataTableColumnDirective)
+        .width();
+
+    it('keeps trimmed fr and px sizes and coerces plain numbers', async () => {
+      await fixture.whenStable();
+      expect(widthOf('fr')).toBe('1.5fr');
+      expect(widthOf('px')).toBe('120px');
+      expect(widthOf('plain')).toBe(80);
+    });
+
+    it('drops invalid widths instead of coercing them to NaN', async () => {
+      await fixture.whenStable();
+      expect(widthOf('invalid')).toBeUndefined();
+      expect(widthOf('unset')).toBeUndefined();
     });
   });
 

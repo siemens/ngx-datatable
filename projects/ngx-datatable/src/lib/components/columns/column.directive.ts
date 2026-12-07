@@ -20,8 +20,10 @@ import {
 import {
   CellValueTransformContext,
   TableColumn,
-  TableColumnProp
+  TableColumnProp,
+  TableColumnWidth
 } from '../../types/table-column.type';
+import { parseColumnWidth } from '../../utils/column-helper';
 import { DataTableColumnCellDirective } from './column-cell.directive';
 import { DataTableColumnGhostCellDirective } from './column-ghost-cell.directive';
 import {
@@ -30,6 +32,19 @@ import {
   DataTableColumnHeaderLabelDirective
 } from './column-header.directive';
 import { DataTableColumnCellTreeToggle } from './tree.directive';
+
+/**
+ * Keeps `px` and `fr` sizes (`fr` is used by the `grid` column mode) and coerces
+ * everything else to a number like `numberAttribute`. Invalid widths become `undefined`.
+ */
+const columnWidthAttribute = (value: number | string | undefined): TableColumnWidth | undefined => {
+  const size = typeof value === 'string' ? parseColumnWidth(value) : undefined;
+  if (size) {
+    return `${size.value}${size.unit}` as TableColumnWidth;
+  }
+  const width = numberAttribute(value);
+  return Number.isFinite(width) && width >= 0 ? width : undefined;
+};
 
 @Directive({
   selector: 'ngx-datatable-column'
@@ -132,11 +147,10 @@ export class DataTableColumnDirective<TRow extends Row> {
   });
 
   /**
-   * Default column width in pixels. Default value: `150`.
+   * Column width in pixels (a number or a `px` string), or an `fr` size
+   * (e.g. `"1fr"`) when using the `grid` column mode. Default value: `150`.
    */
-  readonly width = input<number, number | string | undefined>(undefined, {
-    transform: numberAttribute
-  });
+  readonly width = input(undefined, { transform: columnWidthAttribute });
 
   /**
    * Maximum column width in pixels.

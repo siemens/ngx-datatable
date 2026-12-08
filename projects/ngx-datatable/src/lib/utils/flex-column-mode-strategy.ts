@@ -2,10 +2,16 @@ import { untracked } from '@angular/core';
 
 import { TableColumnGroup, TableColumnInternal } from '../types/internal.types';
 import { TableColumnProp } from '../types/table-column.type';
+import { BaseColumnModeStrategy } from './base-column-mode-strategy';
 import { columnsByPin, columnsByPinArr, columnTotalWidth, gridColumnTemplate } from './column';
-import { ColumnLayoutContext, ColumnModeStrategy } from './column-mode-strategy';
+import type { ColumnLayoutContext } from './column-mode-strategy';
 
-export class FlexColumnModeStrategy implements ColumnModeStrategy {
+export class FlexColumnModeStrategy extends BaseColumnModeStrategy {
+  override resizeStart(column: TableColumnInternal): void {
+    // Stop auto-resizing columns the user manually resizes.
+    column.canAutoResize = false;
+  }
+
   gridColumnTemplate(columns: TableColumnInternal[]): string {
     return gridColumnTemplate(columnsByPinArr(columns));
   }
@@ -36,10 +42,6 @@ export class FlexColumnModeStrategy implements ColumnModeStrategy {
 
     // Calculate the available width and flexGrow points for resizable columns.
     for (const column of columns) {
-      if (column.$$oldWidth) {
-        // Stop auto-resizing manually resized columns.
-        column.canAutoResize = false;
-      }
       if (!column.canAutoResize) {
         remainingWidth -= column.width();
         totalFlexGrow -= column.flexGrow ?? 0;

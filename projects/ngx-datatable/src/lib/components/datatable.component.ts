@@ -855,13 +855,10 @@ export class DatatableComponent<TRow extends Row = any>
   onWindowResize(): void {}
 
   /**
-   * Recalulcates the column widths based on column width
+   * Recalculates the column widths based on column width
    * distribution mode and scrollbar offsets.
    */
-  recalculateColumns(
-    forceIdx = -1,
-    allowBleed: boolean = this.scrollbarH()
-  ): TableColumnInternal[] {
+  recalculateColumns(allowBleed: boolean = this.scrollbarH()): TableColumnInternal[] {
     const width = this.tableWidth();
     const columns = this._internalColumns();
     const strategy = this.columnStrategy();
@@ -872,7 +869,6 @@ export class DatatableComponent<TRow extends Row = any>
     strategy.recalculate({
       columns,
       width,
-      forceIdx,
       allowBleed,
       defaultColumnWidth: this._defaultColumnWidth,
       verticalScrollWidth: this._scrollContainer().verticalScrollWidth
@@ -974,6 +970,13 @@ export class DatatableComponent<TRow extends Row = any>
   }
 
   /**
+   * The header triggered a column resize start event.
+   */
+  onColumnResizeStart(column: TableColumnInternal): void {
+    this.columnStrategy().resizeStart(column);
+  }
+
+  /**
    * The header triggered a column resize event.
    */
   onColumnResize({ column, newValue, prevValue }: ColumnResizeEventInternal): void {
@@ -982,17 +985,12 @@ export class DatatableComponent<TRow extends Row = any>
       return;
     }
 
-    const idx = this._internalColumns().indexOf(column);
-    const cols = this._internalColumns();
-    cols[idx].width.set(newValue);
-    // set this so we can force the column
-    // width distribution to be to this value
-    cols[idx].$$oldWidth = newValue;
-    this.recalculateColumns(idx);
+    const width = this.columnStrategy().resizeEnd(column, newValue);
+    this.applyColumnWidth(column, width);
 
     this.resize.emit({
       column: toPublicColumn(column),
-      newValue,
+      newValue: width,
       prevValue
     });
   }
@@ -1001,10 +999,12 @@ export class DatatableComponent<TRow extends Row = any>
     if (column === undefined) {
       return;
     }
-    column.width.set(newValue);
-    column.$$oldWidth = newValue;
-    const idx = this._internalColumns().indexOf(column);
-    this.recalculateColumns(idx);
+    this.applyColumnWidth(column, this.columnStrategy().resizing(column, newValue));
+  }
+
+  private applyColumnWidth(column: TableColumnInternal, width: number): void {
+    column.width.set(width);
+    this.recalculateColumns();
   }
 
   /**

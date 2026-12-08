@@ -61,6 +61,7 @@ import { DataTableHeaderCellComponent } from './header-cell.component';
                 (dragStart)="onDragStart($event)"
                 (dragMove)="onDragMove($event)"
                 (dragEnd)="onDragEnd($event)"
+                (resizeStart)="resizeStart.emit($event)"
                 (resize)="onColumnResized($event)"
                 (resizing)="onColumnResizing($event)"
                 (sort)="onSort($event)"
@@ -100,6 +101,7 @@ export class DataTableHeaderComponent {
 
   readonly sort = output<SortEvent>();
   readonly reorder = output<ReorderEventInternal>();
+  readonly resizeStart = output<TableColumnInternal>();
   readonly resize = output<ColumnResizeEventInternal>();
   readonly resizing = output<ColumnResizeEventInternal>();
   readonly select = output<void>();
@@ -132,11 +134,6 @@ export class DataTableHeaderComponent {
     width: number,
     column: TableColumnInternal<Row>
   ): ColumnResizeEventInternal {
-    if (column.minWidth && width <= column.minWidth) {
-      width = column.minWidth;
-    } else if (column.maxWidth && width >= column.maxWidth) {
-      width = column.maxWidth;
-    }
     return {
       column,
       prevValue: column.width(),

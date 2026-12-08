@@ -604,6 +604,7 @@ describe('DatatableComponent', () => {
 
     // Resize the second column to 160. The resized column is pinned to its new
     // width and the remaining 240px is split across A/C by flexGrow (1:1).
+    headerCells[1].triggerEventHandler('resizeStart', headerCells[1].componentInstance.column());
     headerCells[1].triggerEventHandler('resize', {
       width: 160,
       column: headerCells[1].componentInstance.column()
@@ -623,6 +624,7 @@ describe('DatatableComponent', () => {
     const headerCells = fixture.debugElement.queryAll(By.directive(DataTableHeaderCellComponent));
     const cellSizes = () => headerCells.map(cell => cell.nativeElement.clientWidth);
 
+    headerCells[1].triggerEventHandler('resizeStart', headerCells[1].componentInstance.column());
     headerCells[1].triggerEventHandler('resize', {
       width: 160,
       column: headerCells[1].componentInstance.column()

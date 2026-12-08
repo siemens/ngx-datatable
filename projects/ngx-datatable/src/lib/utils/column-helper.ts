@@ -10,7 +10,9 @@ import { orderByComparator } from './sort';
 
 export const toInternalColumn = <T extends Row>(
   columns: TableColumn<T>[],
-  defaultColumnWidth = 150
+  defaultColumnWidth = 150,
+  // Only the grid column mode can lay out `fr` widths.
+  keepFractionalWidths = true
 ): TableColumnInternal<T>[] => {
   let hasTreeColumn = false;
   // TS fails to infer the type here.
@@ -21,6 +23,7 @@ export const toInternalColumn = <T extends Row>(
     // isTreeColumn as true, we take only the first one
     const isTreeColumn = !!column.isTreeColumn && !hasTreeColumn;
     hasTreeColumn = hasTreeColumn || isTreeColumn;
+    const width = parseColumnWidth(column.width);
     // TODO: add check if prop or name is provided if sorting is enabled.
 
     return {
@@ -35,7 +38,11 @@ export const toInternalColumn = <T extends Row>(
       comparator: column.comparator ?? orderByComparator,
       draggable: column.draggable ?? true,
       canAutoResize: column.canAutoResize ?? true,
-      width: signal(parseColumnWidth(column.width) ?? { unit: 'px', value: defaultColumnWidth }),
+      width: signal(
+        width && (width.unit === 'px' || keepFractionalWidths)
+          ? width
+          : { unit: 'px', value: defaultColumnWidth }
+      ),
       sortIndex: signal(index),
       isTreeColumn,
       // in case of the directive, those are getters, so call them explicitly.

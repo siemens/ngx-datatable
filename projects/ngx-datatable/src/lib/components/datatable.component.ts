@@ -18,6 +18,7 @@ import {
   output,
   signal,
   TemplateRef,
+  untracked,
   viewChild
 } from '@angular/core';
 import { Subscription } from 'rxjs';
@@ -681,7 +682,9 @@ export class DatatableComponent<TRow extends Row = any>
       this.columnTemplates().length
         ? this.columnTemplates().map(c => c.column())
         : (this.columns() ?? []),
-      this._defaultColumnWidth
+      this._defaultColumnWidth,
+      // Untracked, so a column mode change keeps the columns and their current widths.
+      untracked(this.columnMode) === 'grid'
     )
   );
 

@@ -53,4 +53,10 @@ describe('toInternalColumn', () => {
       { unit: 'px', value: 120 }
     ]);
   });
+
+  it('falls back to the default width for fr widths if they are not kept', () => {
+    const [column] = toInternalColumn([{ prop: 'name', width: '1fr' }], 120, false);
+
+    expect(column.width()).toEqual({ unit: 'px', value: 120 });
+  });
 });

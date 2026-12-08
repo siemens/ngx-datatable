@@ -122,4 +122,17 @@ describe('Datatable resizing: grid strategy', () => {
     );
     await table.widths({ A: 160, B: 240 });
   });
+
+  it('uses the default width for fractional columns outside of grid mode', async () => {
+    const table = await ResizingTable.create(
+      'standard',
+      [
+        { prop: 'A', width: '1fr' },
+        { prop: 'B', width: '100px' }
+      ],
+      { width: 400 }
+    );
+
+    await table.widths({ A: 150, B: 100 });
+  });
 });

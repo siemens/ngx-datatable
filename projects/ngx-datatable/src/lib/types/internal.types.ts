@@ -53,7 +53,7 @@ export interface CellActiveEvent<TRow> {
   treeStatus?: TreeStatus;
 }
 
-/** Parsed column width. Strategies that do not support `fr` ignore the unit. */
+/** Parsed column width. Only the grid column mode keeps `fr` widths. */
 export interface ColumnTrackSize {
   unit: 'px' | 'fr';
   value: number;

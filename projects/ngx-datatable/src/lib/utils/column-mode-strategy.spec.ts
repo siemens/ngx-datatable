@@ -15,12 +15,10 @@ import { orderByComparator } from './sort';
 const context = (
   columns: TableColumnInternal[],
   width: number,
-  forceIdx = -1,
   allowBleed = false
 ): ColumnLayoutContext => ({
   columns,
   width,
-  forceIdx,
   allowBleed,
   defaultColumnWidth: 150,
   verticalScrollWidth: 0
@@ -34,8 +32,29 @@ describe('Column mode strategies', () => {
     expect(columnModeStrategyFactories.flex()).not.toBe(columnModeStrategyFactories.flex());
   });
 
+  it('limits the resized width to the minimum and maximum width', () => {
+    const [column] = toInternalColumn([{ prop: 'id', minWidth: 50, maxWidth: 200 }]);
+
+    for (const strategy of [
+      new StandardColumnModeStrategy(),
+      new FlexColumnModeStrategy(),
+      new ForceColumnModeStrategy()
+    ]) {
+      expect(strategy.resizing(column, 20)).toBe(50);
+      expect(strategy.resizing(column, 120)).toBe(120);
+      expect(strategy.resizing(column, 300)).toBe(200);
+      expect(strategy.resizeEnd(column, 20)).toBe(50);
+      expect(strategy.resizeEnd(column, 300)).toBe(200);
+    }
+  });
+
   describe('ForceColumnModeStrategy', () => {
-    const strategy = new ForceColumnModeStrategy();
+    let strategy: ForceColumnModeStrategy;
+
+    beforeEach(() => {
+      strategy = new ForceColumnModeStrategy();
+    });
+
     describe('when column expanded', () => {
       it('should resize only columns right to the resized column', () => {
         const columns = toInternalColumn([
@@ -44,7 +63,8 @@ describe('Column mode strategies', () => {
           { prop: 'email', width: 250, canAutoResize: true }
         ]);
 
-        strategy.recalculate(context(columns, 750, 1, true)); // Column 2 expanded from 250 to 400
+        strategy.resizing(columns[1], 400); // Column 2 expanded from 250 to 400
+        strategy.recalculate(context(columns, 750, true));
 
         expect(columns[0].width()).toBe(250); // Not changed
         expect(columns[1].width()).toBe(400);
@@ -60,7 +80,8 @@ describe('Column mode strategies', () => {
           { prop: 'email', width: 250, canAutoResize: true }
         ]);
 
-        strategy.recalculate(context(columns, 750, 1, true)); // Column 2 contracted from 250 to 180
+        strategy.resizing(columns[1], 180); // Column 2 contracted from 250 to 180
+        strategy.recalculate(context(columns, 750, true));
 
         expect(columns[0].width()).toBe(250); // Not changed
         expect(columns[1].width()).toBe(180);
@@ -96,7 +117,12 @@ describe('Column mode strategies', () => {
   });
 
   describe('FlexColumnModeStrategy', () => {
-    const strategy = new FlexColumnModeStrategy();
+    let strategy: FlexColumnModeStrategy;
+
+    beforeEach(() => {
+      strategy = new FlexColumnModeStrategy();
+    });
+
     describe('flex mode', () => {
       it('should not go over/under compared to given max width', () => {
         const cols = toInternalColumn([
@@ -214,7 +240,6 @@ describe('Column mode strategies', () => {
             $$id: 'id2',
             $$valueGetter: emptyStringGetter,
             $$originalColumn: {},
-            $$oldWidth: 100,
             comparator: orderByComparator,
             prop: 'id2',
             sortable: false,
@@ -238,6 +263,7 @@ describe('Column mode strategies', () => {
           }
         ];
 
+        strategy.resizeStart(cols[1]); // Column 2 manually resized, stops auto-resizing
         strategy.recalculate(context(cols, 500));
         expect(cols.map(c => c.width())).toEqual([100, 200, 200]);
       });

@@ -1,10 +1,27 @@
 import { untracked } from '@angular/core';
 
 import { TableColumnInternal } from '../types/internal.types';
+import { BaseColumnModeStrategy } from './base-column-mode-strategy';
 import { columnsByPinArr, gridColumnTemplate } from './column';
-import { ColumnLayoutContext, ColumnModeStrategy } from './column-mode-strategy';
+import type { ColumnLayoutContext } from './column-mode-strategy';
 
-export class ForceColumnModeStrategy implements ColumnModeStrategy {
+export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
+  /**
+   * Column resized by the latest `resizing`/`resizeEnd` call. The datatable
+   * recalculates right after each of them, and `distribute` consumes it.
+   */
+  private resizingColumn?: TableColumnInternal;
+
+  override resizing(column: TableColumnInternal, width: number): number {
+    this.resizingColumn = column;
+    return super.resizing(column, width);
+  }
+
+  override resizeEnd(column: TableColumnInternal, width: number): number {
+    this.resizingColumn = column;
+    return super.resizeEnd(column, width);
+  }
+
   gridColumnTemplate(columns: TableColumnInternal[]): string {
     return gridColumnTemplate(columnsByPinArr(columns));
   }
@@ -20,11 +37,15 @@ export class ForceColumnModeStrategy implements ColumnModeStrategy {
   private distribute({
     columns,
     width,
-    forceIdx,
     allowBleed,
     defaultColumnWidth,
     verticalScrollWidth
   }: ColumnLayoutContext): void {
+    // Only redistribute to the right of the column being resized; otherwise
+    // (e.g. on a table width change) treat it as if no column was resized.
+    const forceIdx = this.resizingColumn ? columns.indexOf(this.resizingColumn) : -1;
+    this.resizingColumn = undefined;
+
     const columnsToResize = columns
       .slice(forceIdx + 1, columns.length)
       .filter(c => c.canAutoResize !== false);

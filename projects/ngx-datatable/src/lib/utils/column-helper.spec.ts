@@ -33,7 +33,7 @@ describe('parseColumnWidth', () => {
 });
 
 describe('toInternalColumn', () => {
-  it('uses number and px widths as pixels and falls back to the default width for fr and invalid widths', () => {
+  it('parses the width and falls back to the default width for invalid widths', () => {
     const columns = toInternalColumn(
       [
         { prop: 'id', width: 90 },
@@ -45,6 +45,12 @@ describe('toInternalColumn', () => {
       120
     );
 
-    expect(columns.map(column => column.width())).toEqual([90, 100, 120, 120, 120]);
+    expect(columns.map(column => column.width())).toEqual([
+      { unit: 'px', value: 90 },
+      { unit: 'px', value: 100 },
+      { unit: 'fr', value: 1 },
+      { unit: 'px', value: 120 },
+      { unit: 'px', value: 120 }
+    ]);
   });
 });

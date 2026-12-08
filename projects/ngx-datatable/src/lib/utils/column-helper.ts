@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 
-import { TableColumnInternal } from '../types/internal.types';
+import { ColumnTrackSize, TableColumnInternal } from '../types/internal.types';
 import { Row } from '../types/public.types';
 import { TableColumn } from '../types/table-column.type';
 import { camelCase, deCamelCase } from './camel-case';
@@ -21,7 +21,6 @@ export const toInternalColumn = <T extends Row>(
     // isTreeColumn as true, we take only the first one
     const isTreeColumn = !!column.isTreeColumn && !hasTreeColumn;
     hasTreeColumn = hasTreeColumn || isTreeColumn;
-    const widthSize = parseColumnWidth(column.width);
     // TODO: add check if prop or name is provided if sorting is enabled.
 
     return {
@@ -36,7 +35,7 @@ export const toInternalColumn = <T extends Row>(
       comparator: column.comparator ?? orderByComparator,
       draggable: column.draggable ?? true,
       canAutoResize: column.canAutoResize ?? true,
-      width: signal(widthSize?.unit === 'px' ? widthSize.value : defaultColumnWidth),
+      width: signal(parseColumnWidth(column.width) ?? { unit: 'px', value: defaultColumnWidth }),
       sortIndex: signal(index),
       isTreeColumn,
       // in case of the directive, those are getters, so call them explicitly.
@@ -50,11 +49,6 @@ export const toInternalColumn = <T extends Row>(
     } as TableColumnInternal; // TS cannot cast here
   });
 };
-
-export interface ColumnTrackSize {
-  unit: 'px' | 'fr';
-  value: number;
-}
 
 const columnWidthPattern = /^\s*(\d+(?:\.\d*)?|\.\d+)(px|fr)\s*$/;
 
@@ -87,7 +81,7 @@ export const toPublicColumn = (column: TableColumnInternal): TableColumn => {
     flexGrow: column.flexGrow,
     minWidth: column.minWidth,
     maxWidth: column.maxWidth,
-    width: column.width(),
+    width: column.width().value,
     resizeable: column.resizeable,
     comparator: column.comparator,
     pipe: column.pipe,

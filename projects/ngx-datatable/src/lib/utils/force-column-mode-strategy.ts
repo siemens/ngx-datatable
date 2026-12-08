@@ -2,7 +2,7 @@ import { untracked } from '@angular/core';
 
 import { TableColumnInternal } from '../types/internal.types';
 import { BaseColumnModeStrategy } from './base-column-mode-strategy';
-import { columnsByPinArr, gridColumnTemplate } from './column';
+import { columnsByPinArr, gridColumnTemplate, setColumnWidth } from './column';
 import type { ColumnLayoutContext } from './column-mode-strategy';
 
 export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
@@ -67,22 +67,22 @@ export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
 
       for (const column of columnsToResize) {
         if (bleed) {
-          column.width.update(value => value || defaultColumnWidth);
+          setColumnWidth(column, column.width().value || defaultColumnWidth);
         } else {
-          const newSize = (column.width() || defaultColumnWidth) + additionWidthPerColumn;
+          const newSize = (column.width().value || defaultColumnWidth) + additionWidthPerColumn;
 
           if (column.minWidth && newSize < column.minWidth) {
-            column.width.set(column.minWidth);
+            setColumnWidth(column, column.minWidth);
             columnsProcessed.push(column);
           } else if (column.maxWidth && newSize > column.maxWidth) {
-            column.width.set(column.maxWidth);
+            setColumnWidth(column, column.maxWidth);
             columnsProcessed.push(column);
           } else {
-            column.width.set(newSize);
+            setColumnWidth(column, newSize);
           }
         }
 
-        column.width.update(value => Math.max(0, value));
+        setColumnWidth(column, Math.max(0, column.width().value));
       }
 
       contentWidth = this.getContentWidth(columns, defaultColumnWidth);
@@ -106,7 +106,7 @@ export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
     let contentWidth = 0;
 
     for (const column of columns) {
-      contentWidth += column.width() || defaultColumnWidth;
+      contentWidth += column.width().value || defaultColumnWidth;
     }
 
     return contentWidth;

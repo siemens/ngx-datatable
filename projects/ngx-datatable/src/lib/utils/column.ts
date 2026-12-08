@@ -45,11 +45,19 @@ export const columnGroupWidths = (
   };
 };
 
+/** Sets the width value of a column and leaves its unit untouched. */
+export const setColumnWidth = (column: TableColumnInternal, value: number): void => {
+  // Skip no-op writes, as a new object would notify all width consumers.
+  if (column.width().value !== value) {
+    column.width.update(width => ({ ...width, value }));
+  }
+};
+
 /**
  * Calculates the total width of all columns
  */
 export const columnTotalWidth = (columns?: TableColumnInternal[]) => {
-  return columns?.reduce((total, column) => total + column.width(), 0) ?? 0;
+  return columns?.reduce((total, column) => total + column.width().value, 0) ?? 0;
 };
 
 /**
@@ -69,7 +77,7 @@ export const gridColumnTemplate = (cols: PinnedColumns[]): string => {
 };
 
 const gridColumnTrack = (column: TableColumnInternal): string => {
-  const width = `${column.width()}px`;
+  const width = `${column.width().value}px`;
   const min = column.minWidth ? `${column.minWidth}px` : undefined;
   const max = column.maxWidth ? `${column.maxWidth}px` : undefined;
   if (min && max) {

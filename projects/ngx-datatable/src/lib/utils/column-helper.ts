@@ -4,6 +4,7 @@ import { TableColumnInternal } from '../types/internal.types';
 import { Row } from '../types/public.types';
 import { TableColumn } from '../types/table-column.type';
 import { camelCase, deCamelCase } from './camel-case';
+import { columnWidthEqual } from './column';
 import { getterForProp } from './column-prop-getters';
 import { id } from './id';
 import { orderByComparator } from './sort';
@@ -35,7 +36,10 @@ export const toInternalColumn = <T extends Row>(
       comparator: column.comparator ?? orderByComparator,
       draggable: column.draggable ?? true,
       canAutoResize: column.canAutoResize ?? true,
-      width: signal(column.width ?? defaultColumnWidth),
+      width: signal(
+        { unit: 'px', value: column.width ?? defaultColumnWidth },
+        { equal: columnWidthEqual }
+      ),
       sortIndex: signal(index),
       isTreeColumn,
       // in case of the directive, those are getters, so call them explicitly.
@@ -59,7 +63,7 @@ export const toPublicColumn = (column: TableColumnInternal): TableColumn => {
     flexGrow: column.flexGrow,
     minWidth: column.minWidth,
     maxWidth: column.maxWidth,
-    width: column.width(),
+    width: column.width().value,
     resizeable: column.resizeable,
     comparator: column.comparator,
     pipe: column.pipe,

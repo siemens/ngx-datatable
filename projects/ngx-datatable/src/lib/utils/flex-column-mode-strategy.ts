@@ -2,7 +2,13 @@ import { untracked } from '@angular/core';
 
 import { TableColumnGroup, TableColumnInternal } from '../types/internal.types';
 import { TableColumnProp } from '../types/table-column.type';
-import { columnsByPin, columnsByPinArr, columnTotalWidth, gridColumnTemplate } from './column';
+import {
+  columnsByPin,
+  columnsByPinArr,
+  columnTotalWidth,
+  gridColumnTemplate,
+  updateWidth
+} from './column';
 import { ColumnLayoutContext, ColumnModeStrategy } from './column-mode-strategy';
 
 export class FlexColumnModeStrategy implements ColumnModeStrategy {
@@ -41,10 +47,10 @@ export class FlexColumnModeStrategy implements ColumnModeStrategy {
         column.canAutoResize = false;
       }
       if (!column.canAutoResize) {
-        remainingWidth -= column.width();
+        remainingWidth -= column.width().value;
         totalFlexGrow -= column.flexGrow ?? 0;
       } else {
-        column.width.set(0);
+        column.width.update(updateWidth(0));
       }
     }
 
@@ -58,20 +64,20 @@ export class FlexColumnModeStrategy implements ColumnModeStrategy {
       for (const column of columns) {
         // Resize eligible columns that have not reached their minimum width.
         if (column.canAutoResize && !hasMinWidth[column.prop]) {
-          const newWidth = column.width() + (column.flexGrow ?? 0) * widthPerFlexPoint;
+          const newWidth = column.width().value + (column.flexGrow ?? 0) * widthPerFlexPoint;
           if (column.minWidth !== undefined && newWidth < column.minWidth) {
             remainingWidth += newWidth - column.minWidth;
-            column.width.set(column.minWidth);
+            column.width.update(updateWidth(column.minWidth));
             hasMinWidth[column.prop] = true;
           } else {
-            column.width.set(newWidth);
+            column.width.update(updateWidth(newWidth));
           }
         }
       }
     } while (remainingWidth !== 0);
 
     // Adjust for any remaining difference between the computed widths and maxWidth.
-    const totalWidthAchieved = columns.reduce((acc, col) => acc + col.width(), 0);
+    const totalWidthAchieved = columns.reduce((acc, col) => acc + col.width().value, 0);
     const delta = maxWidth - totalWidthAchieved;
 
     if (delta === 0) {
@@ -79,12 +85,14 @@ export class FlexColumnModeStrategy implements ColumnModeStrategy {
     }
 
     // Adjust the first auto-resizable column that can accommodate the difference.
-    for (const col of columns.filter(c => c.canAutoResize).sort((a, b) => a.width() - b.width())) {
+    for (const col of columns
+      .filter(c => c.canAutoResize)
+      .sort((a, b) => a.width().value - b.width().value)) {
       if (
-        (delta > 0 && (!col.maxWidth || col.width() + delta <= col.maxWidth)) ||
-        (delta < 0 && (!col.minWidth || col.width() + delta >= col.minWidth))
+        (delta > 0 && (!col.maxWidth || col.width().value + delta <= col.maxWidth)) ||
+        (delta < 0 && (!col.minWidth || col.width().value + delta >= col.minWidth))
       ) {
-        col.width.update(value => value + delta);
+        col.width.update(updateWidth(col.width().value + delta));
         break;
       }
     }

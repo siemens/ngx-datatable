@@ -56,7 +56,7 @@ import {
 } from '../types/public.types';
 import { TableColumn } from '../types/table-column.type';
 import { ArrayDiffer } from '../utils/array-differ';
-import { columnGroupWidths, columnsByPin } from '../utils/column';
+import { columnGroupWidths, columnsByPin, updateWidth } from '../utils/column';
 import { toInternalColumn, toPublicColumn } from '../utils/column-helper';
 import { columnModeStrategyFactories } from '../utils/column-mode-strategy';
 import { numberOrUndefinedAttribute } from '../utils/number-or-undefined-attribute';
@@ -984,7 +984,7 @@ export class DatatableComponent<TRow extends Row = any>
 
     const idx = this._internalColumns().indexOf(column);
     const cols = this._internalColumns();
-    cols[idx].width.set(newValue);
+    cols[idx].width.update(updateWidth(newValue));
     // set this so we can force the column
     // width distribution to be to this value
     cols[idx].$$oldWidth = newValue;
@@ -1001,7 +1001,7 @@ export class DatatableComponent<TRow extends Row = any>
     if (column === undefined) {
       return;
     }
-    column.width.set(newValue);
+    column.width.update(updateWidth(newValue));
     column.$$oldWidth = newValue;
     const idx = this._internalColumns().indexOf(column);
     this.recalculateColumns(idx);

@@ -139,7 +139,7 @@ export class DataTableHeaderComponent {
     }
     return {
       column,
-      prevValue: column.width(),
+      prevValue: column.width().value,
       newValue: width
     };
   }

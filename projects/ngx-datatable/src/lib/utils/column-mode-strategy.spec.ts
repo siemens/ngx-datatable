@@ -46,9 +46,9 @@ describe('Column mode strategies', () => {
 
         strategy.recalculate(context(columns, 750, 1, true)); // Column 2 expanded from 250 to 400
 
-        expect(columns[0].width()).toBe(250); // Not changed
-        expect(columns[1].width()).toBe(400);
-        expect(columns[2].width()).toBe(250);
+        expect(columns[0].width().value).toBe(250); // Not changed
+        expect(columns[1].width().value).toBe(400);
+        expect(columns[2].width().value).toBe(250);
       });
     });
 
@@ -62,9 +62,9 @@ describe('Column mode strategies', () => {
 
         strategy.recalculate(context(columns, 750, 1, true)); // Column 2 contracted from 250 to 180
 
-        expect(columns[0].width()).toBe(250); // Not changed
-        expect(columns[1].width()).toBe(180);
-        expect(columns[2].width()).toBe(320);
+        expect(columns[0].width().value).toBe(250); // Not changed
+        expect(columns[1].width().value).toBe(180);
+        expect(columns[2].width().value).toBe(320);
       });
     });
 
@@ -78,7 +78,7 @@ describe('Column mode strategies', () => {
 
         strategy.recalculate(context(columns, 270));
 
-        expect(columns.map(c => c.width())).toEqual([95, 87.5, 87.5]);
+        expect(columns.map(c => c.width().value)).toEqual([95, 87.5, 87.5]);
       });
 
       it('should redistribute until no column is clamped anymore', () => {
@@ -90,7 +90,7 @@ describe('Column mode strategies', () => {
 
         strategy.recalculate(context(columns, 390)); // Clamps 'id', then 'name'
 
-        expect(columns.map(c => c.width())).toEqual([110, 130, 150]);
+        expect(columns.map(c => c.width().value)).toEqual([110, 130, 150]);
       });
     });
   });
@@ -141,7 +141,7 @@ describe('Column mode strategies', () => {
 
         strategy.recalculate(context(cols, givenTableWidth));
 
-        const totalAdjustedColumnWidths = cols.map(c => c.width()).reduce((p, c) => p + c, 0);
+        const totalAdjustedColumnWidths = cols.map(c => c.width().value).reduce((p, c) => p + c, 0);
         expect(totalAdjustedColumnWidths).toBeCloseTo(givenTableWidth, 0.001);
       });
 
@@ -166,7 +166,7 @@ describe('Column mode strategies', () => {
 
         strategy.recalculate(context(cols, maxWidth));
 
-        const totalAdjustedColumnWidths = cols.map(c => c.width()).reduce((p, c) => p + c, 0);
+        const totalAdjustedColumnWidths = cols.map(c => c.width().value).reduce((p, c) => p + c, 0);
         expect(totalAdjustedColumnWidths).toBeGreaterThan(maxWidth);
       });
 
@@ -191,7 +191,7 @@ describe('Column mode strategies', () => {
         strategy.recalculate(context(cols, 40));
 
         for (const col of cols) {
-          expect(col.width() - col.minWidth!).toBeGreaterThanOrEqual(0);
+          expect(col.width().value - col.minWidth!).toBeGreaterThanOrEqual(0);
         }
       });
 
@@ -206,7 +206,7 @@ describe('Column mode strategies', () => {
             sortable: false,
             name: 'Column 1',
             canAutoResize: true,
-            width: signal(100),
+            width: signal({ unit: 'px', value: 100 }),
             sortIndex: signal(0),
             flexGrow: 1
           },
@@ -220,7 +220,7 @@ describe('Column mode strategies', () => {
             sortable: false,
             name: 'Column 2',
             canAutoResize: true,
-            width: signal(200),
+            width: signal({ unit: 'px', value: 200 }),
             sortIndex: signal(1)
           },
           {
@@ -232,14 +232,14 @@ describe('Column mode strategies', () => {
             sortable: false,
             name: 'Column 3',
             canAutoResize: true,
-            width: signal(100),
+            width: signal({ unit: 'px', value: 100 }),
             sortIndex: signal(2),
             flexGrow: 2
           }
         ];
 
         strategy.recalculate(context(cols, 500));
-        expect(cols.map(c => c.width())).toEqual([100, 200, 200]);
+        expect(cols.map(c => c.width().value)).toEqual([100, 200, 200]);
       });
     });
   });

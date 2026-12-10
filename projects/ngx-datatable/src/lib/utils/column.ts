@@ -1,5 +1,6 @@
 import {
   ColumnGroupWidth,
+  ColumnTrackSize,
   PinnedColumns,
   TableColumnGroup,
   TableColumnInternal
@@ -46,10 +47,23 @@ export const columnGroupWidths = (
 };
 
 /**
+ * Creates an updater for `column.width.update(...)`.
+ * A number only replaces the value and keeps the current unit.
+ */
+export const updateWidth =
+  (newValue: number | ColumnTrackSize) =>
+  (oldValue: ColumnTrackSize): ColumnTrackSize =>
+    typeof newValue === 'number' ? { unit: oldValue.unit, value: newValue } : newValue;
+
+/** Equality for the column width signal, so writes of an unchanged width do not notify. */
+export const columnWidthEqual = (a: ColumnTrackSize, b: ColumnTrackSize): boolean =>
+  a.unit === b.unit && a.value === b.value;
+
+/**
  * Calculates the total width of all columns
  */
 export const columnTotalWidth = (columns?: TableColumnInternal[]) => {
-  return columns?.reduce((total, column) => total + column.width(), 0) ?? 0;
+  return columns?.reduce((total, column) => total + column.width().value, 0) ?? 0;
 };
 
 /**
@@ -69,7 +83,7 @@ export const gridColumnTemplate = (cols: PinnedColumns[]): string => {
 };
 
 const gridColumnTrack = (column: TableColumnInternal): string => {
-  const width = `${column.width()}px`;
+  const width = `${column.width().value}px`;
   const min = column.minWidth ? `${column.minWidth}px` : undefined;
   const max = column.maxWidth ? `${column.maxWidth}px` : undefined;
   if (min && max) {

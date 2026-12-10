@@ -100,7 +100,7 @@ describe('DataTableHeaderComponent', () => {
 
     componentRef.instance.resizing.subscribe(event => {
       const { column, newValue } = event;
-      column.width.set(newValue);
+      column.width.set({ unit: 'px', value: newValue });
       componentRef.setInput('columns', [...componentRef.instance.columns()]);
       applyMockGridTemplate();
     });

@@ -1,4 +1,4 @@
-import { TableColumn, TableColumnProp } from './table-column.type';
+import { TableColumn, TableColumnProp, TableColumnWidth } from './table-column.type';
 
 export interface SortPropDir {
   dir: SortDirection | 'desc' | 'asc';
@@ -208,6 +208,10 @@ export interface PagerPageEvent {
 
 export interface ColumnResizeEvent {
   column: TableColumn;
+  /** Column width before the resize, including its unit (e.g. `"100px"`). */
+  oldWidth: Exclude<TableColumnWidth, number>;
+  /** Column width after the resize, including its unit (e.g. `"150px"`). */
+  newWidth: Exclude<TableColumnWidth, number>;
   prevValue: number;
   newValue: number;
 }

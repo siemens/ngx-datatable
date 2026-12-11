@@ -53,6 +53,12 @@ export interface CellActiveEvent<TRow> {
   treeStatus?: TreeStatus;
 }
 
+/** Parsed column width. Strategies that do not support `fr` ignore the unit. */
+export interface ColumnTrackSize {
+  unit: 'px' | 'fr';
+  value: number;
+}
+
 export interface BaseTableColumnInternal<TRow extends Row = any> extends Omit<
   TableColumn<TRow>,
   'width'
@@ -70,7 +76,7 @@ export interface BaseTableColumnInternal<TRow extends Row = any> extends Omit<
 
   // Those properties are never null on the internal type:
   name: string;
-  width: WritableSignal<number>;
+  width: WritableSignal<ColumnTrackSize>;
   /** Current position in the internal column order. */
   sortIndex: WritableSignal<number>;
   prop: TableColumnProp;

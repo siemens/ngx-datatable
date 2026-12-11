@@ -14,6 +14,7 @@ import {
 import { DragEvent } from '../../directives/datatable-draggable.directive';
 import {
   ColumnResizeEventInternal,
+  ColumnResizeStartEventInternal,
   InnerSortEvent,
   ReorderEventInternal,
   SortableTableColumnInternal,
@@ -61,7 +62,7 @@ import { DataTableHeaderCellComponent } from './header-cell.component';
                 (dragStart)="onDragStart($event)"
                 (dragMove)="onDragMove($event)"
                 (dragEnd)="onDragEnd($event)"
-                (resizeStart)="resizeStart.emit($event)"
+                (resizeStart)="onColumnResizeStart($event)"
                 (resize)="onColumnResized($event)"
                 (resizing)="onColumnResizing($event)"
                 (sort)="onSort($event)"
@@ -101,7 +102,7 @@ export class DataTableHeaderComponent {
 
   readonly sort = output<SortEvent>();
   readonly reorder = output<ReorderEventInternal>();
-  readonly resizeStart = output<TableColumnInternal>();
+  readonly resizeStart = output<ColumnResizeStartEventInternal>();
   readonly resize = output<ColumnResizeEventInternal>();
   readonly resizing = output<ColumnResizeEventInternal>();
   readonly select = output<void>();
@@ -121,6 +122,15 @@ export class DataTableHeaderComponent {
   private dragTargetIndex?: number;
   readonly targetColumn = signal<TableColumnInternal | undefined>(undefined);
   readonly targetMarkerContext = signal<{ class: string } | undefined>(undefined);
+
+  /** Measures the rendered width of every column, as the strategies need the real sizes. */
+  onColumnResizeStart(column: TableColumnInternal): void {
+    const widths = new Map<TableColumnInternal, number>();
+    this.headerCells().forEach(({ nativeElement }: ElementRef<HTMLElement>, index) => {
+      widths.set(this.renderedColumns()[index], nativeElement.getBoundingClientRect().width);
+    });
+    this.resizeStart.emit({ column, widths });
+  }
 
   onColumnResized({ width, column }: { width: number; column: TableColumnInternal }): void {
     this.resize.emit(this.makeResizeEvent(width, column));

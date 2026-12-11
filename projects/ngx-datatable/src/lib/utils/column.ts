@@ -1,5 +1,4 @@
 import {
-  ColumnGroupWidth,
   ColumnTrackSize,
   PinnedColumns,
   TableColumnGroup,
@@ -31,40 +30,30 @@ export const columnsByPin = (cols: TableColumnInternal[]) => {
   return ret;
 };
 
-/**
- * Returns the widths of all group sets of a column
- */
-export const columnGroupWidths = (
-  groups: TableColumnGroup,
-  all: TableColumnInternal[]
-): ColumnGroupWidth => {
-  return {
-    left: columnTotalWidth(groups.left),
-    center: columnTotalWidth(groups.center),
-    right: columnTotalWidth(groups.right),
-    total: Math.floor(columnTotalWidth(all))
-  };
-};
+/** A pixel width, as the column modes other than `grid` compute them. */
+export const pxWidth = (value: number): ColumnTrackSize => ({ unit: 'px', value });
 
 /**
- * Creates an updater for `column.width.update(...)`.
- * A number only replaces the value and keeps the current unit.
+ * Pixel width of a column in the column modes other than `grid`, which cannot
+ * lay out fractional tracks: `fr` widths fall back to the default column width.
  */
-export const updateWidth =
-  (newValue: number | ColumnTrackSize) =>
-  (oldValue: ColumnTrackSize): ColumnTrackSize =>
-    typeof newValue === 'number' ? { unit: oldValue.unit, value: newValue } : newValue;
+export const columnPixelWidth = (
+  column: TableColumnInternal,
+  defaultColumnWidth: number
+): number => {
+  const { unit, value } = column.width();
+  return unit === 'px' ? value : defaultColumnWidth;
+};
 
 /** Equality for the column width signal, so writes of an unchanged width do not notify. */
 export const columnWidthEqual = (a: ColumnTrackSize, b: ColumnTrackSize): boolean =>
   a.unit === b.unit && a.value === b.value;
 
 /**
- * Calculates the total width of all columns
+ * Calculates the total pixel width of all columns
  */
-export const columnTotalWidth = (columns?: TableColumnInternal[]) => {
-  return columns?.reduce((total, column) => total + column.width().value, 0) ?? 0;
-};
+export const columnTotalWidth = (columns: TableColumnInternal[], defaultColumnWidth: number) =>
+  columns.reduce((total, column) => total + columnPixelWidth(column, defaultColumnWidth), 0);
 
 /**
  * Builds the `grid-template-columns` value for the combined css-grid.
@@ -75,15 +64,15 @@ export const columnTotalWidth = (columns?: TableColumnInternal[]) => {
  * `minWidth`/`maxWidth` are baked into the track via `clamp()`/`min()`/`max()`
  * so the constraints are enforced once on the shared grid instead of per cell.
  */
-export const gridColumnTemplate = (cols: PinnedColumns[]): string => {
+export const gridColumnTemplate = (cols: PinnedColumns[], defaultColumnWidth: number): string => {
   return cols
     .flatMap(group => group.columns)
-    .map(column => gridColumnTrack(column))
+    .map(column => gridColumnTrack(column, defaultColumnWidth))
     .join(' ');
 };
 
-const gridColumnTrack = (column: TableColumnInternal): string => {
-  const width = `${column.width().value}px`;
+const gridColumnTrack = (column: TableColumnInternal, defaultColumnWidth: number): string => {
+  const width = `${columnPixelWidth(column, defaultColumnWidth)}px`;
   const min = column.minWidth ? `${column.minWidth}px` : undefined;
   const max = column.maxWidth ? `${column.maxWidth}px` : undefined;
   if (min && max) {

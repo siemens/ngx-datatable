@@ -60,7 +60,8 @@ export type SortType = (typeof SortType)[keyof typeof SortType];
 export const ColumnMode = {
   standard: 'standard',
   flex: 'flex',
-  force: 'force'
+  force: 'force',
+  grid: 'grid'
 } as const;
 
 export type ColumnMode = (typeof ColumnMode)[keyof typeof ColumnMode];

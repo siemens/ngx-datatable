@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 
 import { ColumnTrackSize, TableColumnInternal } from '../types/internal.types';
 import { Row } from '../types/public.types';
-import { TableColumn } from '../types/table-column.type';
+import { TableColumn, TableColumnWidth } from '../types/table-column.type';
 import { camelCase, deCamelCase } from './camel-case';
 import { columnWidthEqual } from './column';
 import { getterForProp } from './column-prop-getters';
@@ -22,7 +22,7 @@ export const toInternalColumn = <T extends Row>(
     // isTreeColumn as true, we take only the first one
     const isTreeColumn = !!column.isTreeColumn && !hasTreeColumn;
     hasTreeColumn = hasTreeColumn || isTreeColumn;
-    const widthSize = parseColumnWidth(column.width);
+    const width = parseColumnWidth(column.width);
     // TODO: add check if prop or name is provided if sorting is enabled.
 
     return {
@@ -37,7 +37,7 @@ export const toInternalColumn = <T extends Row>(
       comparator: column.comparator ?? orderByComparator,
       draggable: column.draggable ?? true,
       canAutoResize: column.canAutoResize ?? true,
-      width: signal(widthSize ?? { unit: 'px', value: defaultColumnWidth }, {
+      width: signal(width ?? { unit: 'px', value: defaultColumnWidth }, {
         equal: columnWidthEqual
       }),
       sortIndex: signal(index),
@@ -76,6 +76,10 @@ export const parseColumnWidth = (width: unknown): ColumnTrackSize | undefined =>
   return Number.isFinite(value) ? { unit, value } : undefined;
 };
 
+/** Pixel widths stay numbers, `fr` widths keep their unit, so they can be fed back as they are. */
+const toPublicWidth = ({ unit, value }: ColumnTrackSize): TableColumnWidth =>
+  unit === 'px' ? value : `${value}${unit}`;
+
 export const toPublicColumn = (column: TableColumnInternal): TableColumn => {
   return {
     ...column.$$originalColumn,
@@ -85,7 +89,7 @@ export const toPublicColumn = (column: TableColumnInternal): TableColumn => {
     flexGrow: column.flexGrow,
     minWidth: column.minWidth,
     maxWidth: column.maxWidth,
-    width: column.width().value,
+    width: toPublicWidth(column.width()),
     resizeable: column.resizeable,
     comparator: column.comparator,
     pipe: column.pipe,

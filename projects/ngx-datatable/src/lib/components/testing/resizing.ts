@@ -15,6 +15,7 @@ interface ResizeOptions {
 
 /** Full-table fixture shared by the strategy integration specs. */
 export class ResizingTable {
+  readonly mode = signal<ColumnMode>('standard');
   readonly columns = signal<TableColumn[]>([]);
   readonly rows = signal(makeRows(2));
   readonly scrollbarH = signal(false);
@@ -27,13 +28,14 @@ export class ResizingTable {
   private scrollbarStyle?: HTMLStyleElement;
 
   private constructor(mode: ColumnMode, initialColumns: TableColumn[], options: ResizeOptions) {
+    this.mode.set(mode);
     this.columns.set(initialColumns.map(column => ({ name: String(column.prop), ...column })));
     this.scrollbarH.set(options.scrollbarH ?? false);
     this.fixture = TestBed.createComponent(DatatableComponent, {
       bindings: [
         inputBinding('columns', this.columns),
         inputBinding('rows', this.rows),
-        inputBinding('columnMode', () => mode),
+        inputBinding('columnMode', this.mode),
         inputBinding('scrollbarH', this.scrollbarH),
         inputBinding('scrollbarV', () => options.scrollbarV ?? false),
         inputBinding('virtualization', () => false),
@@ -131,11 +133,14 @@ export class ResizingTable {
     await userEvent.hover(this.header(prop));
     await expect.element(this.handle(prop)).toBeVisible();
     const source = this.handle(prop)!.getBoundingClientRect();
-    const target = this.grid.element().getBoundingClientRect();
+    // Drop on the body: a drag may end beyond the table edge (e.g. to test resize
+    // limits), and Playwright requires the drop point to hit the target. Vitest
+    // currently scales its iframe, which skips that check, so don't rely on it.
+    const target = document.body.getBoundingClientRect();
     // userEvent uses the browser provider's real mouse input, including pointer
     // capture and bubbling through the draggable/header/datatable components.
     // eslint-disable-next-line @angular-eslint/no-experimental
-    await userEvent.dragAndDrop(this.handle(prop)!, this.grid, {
+    await userEvent.dragAndDrop(this.handle(prop)!, document.body, {
       sourcePosition: { x: source.width / 2, y: source.height / 2 },
       targetPosition: {
         x: source.left + source.width / 2 + delta - target.left,

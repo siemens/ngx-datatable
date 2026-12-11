@@ -3,23 +3,13 @@ import { untracked } from '@angular/core';
 import { TableColumnGroup, TableColumnInternal } from '../types/internal.types';
 import { TableColumnProp } from '../types/table-column.type';
 import { BaseColumnModeStrategy } from './base-column-mode-strategy';
-import {
-  columnsByPin,
-  columnsByPinArr,
-  columnTotalWidth,
-  gridColumnTemplate,
-  updateWidth
-} from './column';
+import { columnPixelWidth, columnsByPin, pxWidth } from './column';
 import type { ColumnLayoutContext } from './column-mode-strategy';
 
 export class FlexColumnModeStrategy extends BaseColumnModeStrategy {
   override resizeStart(column: TableColumnInternal): void {
     // Stop auto-resizing columns the user manually resizes.
     column.canAutoResize = false;
-  }
-
-  gridColumnTemplate(columns: TableColumnInternal[]): string {
-    return gridColumnTemplate(columnsByPinArr(columns));
   }
 
   /** Adjusts widths according to flexGrow while respecting manually resized columns. */
@@ -29,7 +19,7 @@ export class FlexColumnModeStrategy extends BaseColumnModeStrategy {
   }
 
   private distribute({ columns, width }: ColumnLayoutContext): void {
-    const columnsWidth = columnTotalWidth(columns);
+    const columnsWidth = this.totalWidth(columns);
     const totalFlexGrow = columns.reduce((total, column) => total + (column.flexGrow ?? 0), 0);
     const colsByGroup = columnsByPin(columns);
 
@@ -49,10 +39,10 @@ export class FlexColumnModeStrategy extends BaseColumnModeStrategy {
     // Calculate the available width and flexGrow points for resizable columns.
     for (const column of columns) {
       if (!column.canAutoResize) {
-        remainingWidth -= column.width().value;
+        remainingWidth -= columnPixelWidth(column, this.defaultColumnWidth);
         totalFlexGrow -= column.flexGrow ?? 0;
       } else {
-        column.width.update(updateWidth(0));
+        column.width.set(pxWidth(0));
       }
     }
 
@@ -69,17 +59,17 @@ export class FlexColumnModeStrategy extends BaseColumnModeStrategy {
           const newWidth = column.width().value + (column.flexGrow ?? 0) * widthPerFlexPoint;
           if (column.minWidth !== undefined && newWidth < column.minWidth) {
             remainingWidth += newWidth - column.minWidth;
-            column.width.update(updateWidth(column.minWidth));
+            column.width.set(pxWidth(column.minWidth));
             hasMinWidth[column.prop] = true;
           } else {
-            column.width.update(updateWidth(newWidth));
+            column.width.set(pxWidth(newWidth));
           }
         }
       }
     } while (remainingWidth !== 0);
 
     // Adjust for any remaining difference between the computed widths and maxWidth.
-    const totalWidthAchieved = columns.reduce((acc, col) => acc + col.width().value, 0);
+    const totalWidthAchieved = this.totalWidth(columns);
     const delta = maxWidth - totalWidthAchieved;
 
     if (delta === 0) {
@@ -94,7 +84,7 @@ export class FlexColumnModeStrategy extends BaseColumnModeStrategy {
         (delta > 0 && (!col.maxWidth || col.width().value + delta <= col.maxWidth)) ||
         (delta < 0 && (!col.minWidth || col.width().value + delta >= col.minWidth))
       ) {
-        col.width.update(updateWidth(col.width().value + delta));
+        col.width.set(pxWidth(col.width().value + delta));
         break;
       }
     }

@@ -18,7 +18,8 @@ describe('DataTableHeaderComponent', () => {
   const applyMockGridTemplate = (): void => {
     fixture.nativeElement.style.width = 'max-content';
     fixture.nativeElement.style.gridTemplateColumns = gridColumnTemplate(
-      columnsByPinArr(componentRef.instance.columns())
+      columnsByPinArr(componentRef.instance.columns()),
+      150
     );
   };
 

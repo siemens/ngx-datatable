@@ -31,6 +31,7 @@ import {
 } from '../ngx-datatable.config';
 import {
   ColumnResizeEventInternal,
+  ColumnResizeStartEventInternal,
   ReorderEventInternal,
   TableColumnInternal
 } from '../types/internal.types';
@@ -56,7 +57,7 @@ import {
 } from '../types/public.types';
 import { TableColumn } from '../types/table-column.type';
 import { ArrayDiffer } from '../utils/array-differ';
-import { columnGroupWidths, columnsByPin, updateWidth } from '../utils/column';
+import { pxWidth } from '../utils/column';
 import { toInternalColumn, toPublicColumn } from '../utils/column-helper';
 import { columnModeStrategyFactories } from '../utils/column-mode-strategy';
 import { numberOrUndefinedAttribute } from '../utils/number-or-undefined-attribute';
@@ -203,13 +204,17 @@ export class DatatableComponent<TRow extends Row = any>
   );
 
   /**
-   * Column width distribution mode. `standard` uses configured widths, `flex`
-   * uses the flex-grow algorithm, and `force` distributes space proportionally.
+   * Column width distribution mode:
+   *
+   * - [`standard`](https://siemens.github.io/ngx-datatable/introduction/column-modes/#standard): uses the configured widths.
+   * - [`flex`](https://siemens.github.io/ngx-datatable/introduction/column-modes/#flex): distributes the space using the flex-grow algorithm.
+   * - [`force`](https://siemens.github.io/ngx-datatable/introduction/column-modes/#force): distributes the space proportionally.
+   * - [`grid`](https://siemens.github.io/ngx-datatable/introduction/column-modes/#grid): supports pixel and fractional CSS grid column sizes.
    */
   readonly columnMode = input<ColumnMode | keyof typeof ColumnMode>('standard');
 
   private readonly columnStrategy = computed(() =>
-    columnModeStrategyFactories[this.columnMode()]()
+    columnModeStrategyFactories[this.columnMode()](this._defaultColumnWidth)
   );
 
   /**
@@ -706,10 +711,9 @@ export class DatatableComponent<TRow extends Row = any>
    */
   readonly correctedOffset = computed(() => this.controller.offset());
 
-  readonly totalColumnGroupWidths = computed(() => {
-    const colsByPin = columnsByPin(this._internalColumns());
-    return columnGroupWidths(colsByPin, this._internalColumns()).total;
-  });
+  readonly totalColumnGroupWidths = computed(() =>
+    Math.floor(this.columnStrategy().totalWidth(this._internalColumns()))
+  );
 
   _subscriptions: Subscription[] = [];
   _defaultColumnWidth = this.globalConfiguration.defaultColumnWidth ?? 150;
@@ -870,7 +874,6 @@ export class DatatableComponent<TRow extends Row = any>
       columns,
       width,
       allowBleed,
-      defaultColumnWidth: this._defaultColumnWidth,
       verticalScrollWidth: this._scrollContainer().verticalScrollWidth
     });
 
@@ -972,8 +975,8 @@ export class DatatableComponent<TRow extends Row = any>
   /**
    * The header triggered a column resize start event.
    */
-  onColumnResizeStart(column: TableColumnInternal): void {
-    this.columnStrategy().resizeStart(column);
+  onColumnResizeStart({ column, widths }: ColumnResizeStartEventInternal): void {
+    this.columnStrategy().resizeStart(column, widths);
   }
 
   /**
@@ -986,11 +989,12 @@ export class DatatableComponent<TRow extends Row = any>
     }
 
     const { unit: oldUnit } = column.width();
-    const width = this.columnStrategy().resizeEnd(column, newValue);
-    this.applyColumnWidth(column, width);
-    const { unit: newUnit } = column.width();
+    this.applyColumnWidth(column, this.columnStrategy().resizeEnd(column, newValue));
+    const { value: width, unit: newUnit } = column.width();
 
     this.resize.emit({
+      // The recalculation may change the width further, e.g. `grid` mode limits it and
+      // stores the new track of the column, so the public column reports e.g. `220fr`.
       column: toPublicColumn(column),
       oldWidth: `${prevValue}${oldUnit}`,
       newWidth: `${width}${newUnit}`,
@@ -1007,7 +1011,7 @@ export class DatatableComponent<TRow extends Row = any>
   }
 
   private applyColumnWidth(column: TableColumnInternal, width: number): void {
-    column.width.update(updateWidth(width));
+    column.width.set(pxWidth(width));
     this.recalculateColumns();
   }
 

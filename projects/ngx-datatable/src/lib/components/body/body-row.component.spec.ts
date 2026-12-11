@@ -26,7 +26,9 @@ describe('DataTableBodyRowComponent', () => {
     readonly rowIndex = signal<RowIndex>({ index: 0 });
     readonly row = signal<any>({ prop: 'value' });
     readonly columns = signal(toInternalColumn([{ prop: 'prop' }]));
-    readonly gridTemplate = computed(() => gridColumnTemplate(columnsByPinArr(this.columns())));
+    readonly gridTemplate = computed(() =>
+      gridColumnTemplate(columnsByPinArr(this.columns()), 150)
+    );
   }
 
   let fixture: ComponentFixture<TestHostComponent>;

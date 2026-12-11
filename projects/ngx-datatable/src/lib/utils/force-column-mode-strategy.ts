@@ -2,7 +2,7 @@ import { untracked } from '@angular/core';
 
 import { TableColumnInternal } from '../types/internal.types';
 import { BaseColumnModeStrategy } from './base-column-mode-strategy';
-import { columnsByPinArr, gridColumnTemplate, updateWidth } from './column';
+import { columnPixelWidth, pxWidth } from './column';
 import type { ColumnLayoutContext } from './column-mode-strategy';
 
 export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
@@ -22,10 +22,6 @@ export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
     return super.resizeEnd(column, width);
   }
 
-  gridColumnTemplate(columns: TableColumnInternal[]): string {
-    return gridColumnTemplate(columnsByPinArr(columns));
-  }
-
   /**
    * Distributes available space among columns to the right of a resized column,
    * overflowing when necessary and respecting minimum and maximum widths.
@@ -38,7 +34,6 @@ export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
     columns,
     width,
     allowBleed,
-    defaultColumnWidth,
     verticalScrollWidth
   }: ColumnLayoutContext): void {
     // Only redistribute to the right of the column being resized; otherwise
@@ -52,7 +47,7 @@ export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
 
     let additionWidthPerColumn: number;
     let exceedsWindow: boolean;
-    let contentWidth = this.getContentWidth(columns, defaultColumnWidth);
+    let contentWidth = this.getContentWidth(columns);
     let remainingWidth = width - contentWidth;
     const initialRemainingWidth = remainingWidth;
     let bleed: boolean;
@@ -67,25 +62,25 @@ export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
 
       for (const column of columnsToResize) {
         if (bleed) {
-          column.width.update(updateWidth(column.width().value || defaultColumnWidth));
+          column.width.set(pxWidth(this.columnWidth(column)));
         } else {
-          const newSize = (column.width().value || defaultColumnWidth) + additionWidthPerColumn;
+          const newSize = this.columnWidth(column) + additionWidthPerColumn;
 
           if (column.minWidth && newSize < column.minWidth) {
-            column.width.update(updateWidth(column.minWidth));
+            column.width.set(pxWidth(column.minWidth));
             columnsProcessed.push(column);
           } else if (column.maxWidth && newSize > column.maxWidth) {
-            column.width.update(updateWidth(column.maxWidth));
+            column.width.set(pxWidth(column.maxWidth));
             columnsProcessed.push(column);
           } else {
-            column.width.update(updateWidth(newSize));
+            column.width.set(pxWidth(newSize));
           }
         }
 
-        column.width.update(updateWidth(Math.max(0, column.width().value)));
+        column.width.set(pxWidth(Math.max(0, column.width().value)));
       }
 
-      contentWidth = this.getContentWidth(columns, defaultColumnWidth);
+      contentWidth = this.getContentWidth(columns);
       remainingWidth = width - contentWidth;
       this.removeProcessedColumns(columnsToResize, columnsProcessed);
       // Columns clamped to their min or max width leave a delta for the remaining ones.
@@ -102,13 +97,12 @@ export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
     }
   }
 
-  private getContentWidth(columns: TableColumnInternal[], defaultColumnWidth: number): number {
-    let contentWidth = 0;
+  private getContentWidth(columns: TableColumnInternal[]): number {
+    return columns.reduce((total, column) => total + this.columnWidth(column), 0);
+  }
 
-    for (const column of columns) {
-      contentWidth += column.width().value || defaultColumnWidth;
-    }
-
-    return contentWidth;
+  /** Columns without a width use the default column width. */
+  private columnWidth(column: TableColumnInternal): number {
+    return columnPixelWidth(column, this.defaultColumnWidth) || this.defaultColumnWidth;
   }
 }

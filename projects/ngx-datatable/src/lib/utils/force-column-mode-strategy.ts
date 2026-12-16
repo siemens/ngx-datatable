@@ -3,25 +3,8 @@ import { untracked } from '@angular/core';
 import { TableColumnInternal } from '../types/internal.types';
 import { BaseColumnModeStrategy } from './base-column-mode-strategy';
 import { columnsByPinArr, gridColumnTemplate } from './column';
-import type { ColumnLayoutContext } from './column-mode-strategy';
 
 export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
-  /**
-   * Column resized by the latest `resizing`/`resizeEnd` call. The datatable
-   * recalculates right after each of them, and `distribute` consumes it.
-   */
-  private resizingColumn?: TableColumnInternal;
-
-  override resizing(column: TableColumnInternal, width: number): number {
-    this.resizingColumn = column;
-    return super.resizing(column, width);
-  }
-
-  override resizeEnd(column: TableColumnInternal, width: number): number {
-    this.resizingColumn = column;
-    return super.resizeEnd(column, width);
-  }
-
   gridColumnTemplate(columns: TableColumnInternal[]): string {
     return gridColumnTemplate(columnsByPinArr(columns));
   }
@@ -30,21 +13,36 @@ export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
    * Distributes available space among columns to the right of a resized column,
    * overflowing when necessary and respecting minimum and maximum widths.
    */
-  recalculate(context: ColumnLayoutContext): void {
-    untracked(() => this.distribute(context));
+  protected layout(resizedColumn?: TableColumnInternal): void {
+    const columns = this.context.columns();
+    const width = this.context.width();
+    const scrollbarH = this.context.scrollbarH();
+    const defaultColumnWidth = this.context.defaultColumnWidth();
+    const verticalScrollWidth = this.context.verticalScrollWidth();
+    // Width signals are both read and written by the distribution algorithm.
+    untracked(() =>
+      this.distribute(
+        columns,
+        width,
+        scrollbarH,
+        defaultColumnWidth,
+        verticalScrollWidth,
+        resizedColumn
+      )
+    );
   }
 
-  private distribute({
-    columns,
-    width,
-    allowBleed,
-    defaultColumnWidth,
-    verticalScrollWidth
-  }: ColumnLayoutContext): void {
+  private distribute(
+    columns: TableColumnInternal[],
+    width: number,
+    scrollbarH: boolean,
+    defaultColumnWidth: number,
+    verticalScrollWidth: number,
+    resizedColumn?: TableColumnInternal
+  ): void {
     // Only redistribute to the right of the column being resized; otherwise
     // (e.g. on a table width change) treat it as if no column was resized.
-    const forceIdx = this.resizingColumn ? columns.indexOf(this.resizingColumn) : -1;
-    this.resizingColumn = undefined;
+    const forceIdx = resizedColumn ? columns.indexOf(resizedColumn) : -1;
 
     const columnsToResize = columns
       .slice(forceIdx + 1, columns.length)
@@ -62,7 +60,7 @@ export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
       additionWidthPerColumn = remainingWidth / columnsToResize.length;
       exceedsWindow = contentWidth >= width;
       // Do not bleed when the initial difference equals the vertical scrollbar width.
-      bleed = exceedsWindow && allowBleed && initialRemainingWidth !== -1 * verticalScrollWidth;
+      bleed = exceedsWindow && scrollbarH && initialRemainingWidth !== -1 * verticalScrollWidth;
       columnsProcessed = [];
 
       for (const column of columnsToResize) {

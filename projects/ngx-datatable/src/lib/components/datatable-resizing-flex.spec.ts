@@ -19,10 +19,9 @@ describe('Datatable resizing: flex strategy', () => {
     await table.widths({ A: 120, B: 160, C: 120 });
     expect(table.resize).not.toHaveBeenCalled();
     await pointer.end(-40);
-    // BUG: prevValue is overwritten during live resizing instead of retaining the drag-start width.
-    // expect(table.resize).toHaveBeenLastCalledWith(
-    //   expect.objectContaining({ prevValue: 200, newValue: 160 })
-    // );
+    expect(table.resize).toHaveBeenLastCalledWith(
+      expect.objectContaining({ prevValue: 200, newValue: 160 })
+    );
     await table.drag('B', 20);
     await table.widths({ A: 110, B: 180, C: 110 });
     await table.drag('A', 20);

@@ -20,7 +20,6 @@ import {
   TableColumnInternal
 } from '../../types/internal.types';
 import {
-  Row,
   SelectionType,
   SortDirection,
   SortEvent,
@@ -123,22 +122,11 @@ export class DataTableHeaderComponent {
   readonly targetMarkerContext = signal<{ class: string } | undefined>(undefined);
 
   onColumnResized({ width, column }: { width: number; column: TableColumnInternal }): void {
-    this.resize.emit(this.makeResizeEvent(width, column));
+    this.resize.emit({ column, newValue: width });
   }
 
   onColumnResizing({ width, column }: { width: number; column: TableColumnInternal }): void {
-    this.resizing.emit(this.makeResizeEvent(width, column));
-  }
-
-  private makeResizeEvent(
-    width: number,
-    column: TableColumnInternal<Row>
-  ): ColumnResizeEventInternal {
-    return {
-      column,
-      prevValue: column.width(),
-      newValue: width
-    };
+    this.resizing.emit({ column, newValue: width });
   }
 
   onDragStart({ model }: DragEvent): void {

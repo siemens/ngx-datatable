@@ -20,7 +20,6 @@ export interface ColumnGroupWidth {
 
 export interface ColumnResizeEventInternal {
   column: TableColumnInternal;
-  prevValue: number;
   newValue: number;
 }
 

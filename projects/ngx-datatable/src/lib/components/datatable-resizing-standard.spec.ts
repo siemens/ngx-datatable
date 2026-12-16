@@ -1,5 +1,7 @@
+import { By } from '@angular/platform-browser';
 import { userEvent } from 'vitest/browser';
 
+import { DataTableHeaderComponent } from './header/header.component';
 import { equalColumns, ResizingTable } from './testing/resizing';
 
 describe('Datatable resizing: standard strategy', () => {
@@ -133,7 +135,9 @@ describe('Datatable resizing: standard strategy', () => {
     expect(table.sort).toHaveBeenCalledTimes(1);
     const pointer = await table.start('A');
     const events = table.resize.mock.calls.length;
-    const resizing = vi.spyOn(table.fixture.componentInstance, 'onColumnResizing');
+    const header = table.fixture.debugElement.query(By.directive(DataTableHeaderComponent))
+      .componentInstance as DataTableHeaderComponent;
+    const resizing = vi.spyOn(header.resizing, 'emit');
     const disconnect = vi.spyOn(ResizeObserver.prototype, 'disconnect');
     table.fixture.destroy();
     await pointer.move(60);

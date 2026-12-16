@@ -34,7 +34,7 @@ describe('DataTableBodyCellComponent', () => {
     fixture = TestBed.createComponent(DataTableBodyCellComponent);
     component = fixture.componentRef;
     component.setInput('row', ['Hello']);
-    component.setInput('column', { width: signal(0) });
+    component.setInput('column', { width: signal({ unit: 'px', value: 0 }) });
     harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, BodyCellHarness);
   });
 

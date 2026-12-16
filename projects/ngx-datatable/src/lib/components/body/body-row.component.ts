@@ -17,7 +17,7 @@ import {
 import { CellActiveEvent, RowIndex, TableColumnInternal } from '../../types/internal.types';
 import { ActivateEvent, Row, RowOrGroup, TreeStatus } from '../../types/public.types';
 import { TableColumn } from '../../types/table-column.type';
-import { columnGroupWidths, columnsByPin, columnsByPinArr } from '../../utils/column';
+import { columnsByPinArr } from '../../utils/column';
 import { ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, ENTER } from '../../utils/keys';
 import { DataTableBodyCellComponent } from './body-cell.component';
 
@@ -98,10 +98,6 @@ export class DataTableBodyRowComponent<TRow extends Row = any> implements DoChec
   readonly activate = output<ActivateEvent<TRow>>();
   readonly treeAction = output<void>();
 
-  readonly _columnGroupWidths = computed(() => {
-    const colsByPin = columnsByPin(this.columns());
-    return columnGroupWidths(colsByPin, this.columns());
-  });
   readonly _columnsByPin = computed(() => {
     return columnsByPinArr(this.columns());
   });

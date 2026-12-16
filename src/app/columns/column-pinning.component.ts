@@ -1,13 +1,18 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { DataTableColumnDirective, DatatableComponent } from '@siemens/ngx-datatable';
 
 import { DataService } from '../data.service';
 
 @Component({
   selector: 'column-pinning-demo',
-  imports: [DatatableComponent, DataTableColumnDirective, AsyncPipe],
+  imports: [DatatableComponent, DataTableColumnDirective, AsyncPipe, FormField],
   template: `
+    <label>
+      <input type="checkbox" [formField]="settings.ghostLoading" />
+      Ghost loading
+    </label>
     <ngx-datatable
       class="material"
       columnMode="force"
@@ -16,7 +21,8 @@ import { DataService } from '../data.service';
       [rowHeight]="50"
       [scrollbarV]="true"
       [scrollbarH]="true"
-      [rows]="rows | async"
+      [ghostLoadingIndicator]="settings.ghostLoading().value()"
+      [rows]="settings.ghostLoading().value() ? [] : (rows | async)"
     >
       <ngx-datatable-column name="Name" [width]="300" [frozenLeft]="true" />
       <ngx-datatable-column name="Gender" />
@@ -29,4 +35,5 @@ import { DataService } from '../data.service';
 export class ColumnPinningComponent {
   static readonly exampleTitle = 'Column Pinning';
   protected readonly rows = inject(DataService).load('100k.json');
+  protected readonly settings = form(signal({ ghostLoading: false }));
 }

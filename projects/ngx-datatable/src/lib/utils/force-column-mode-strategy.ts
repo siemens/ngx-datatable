@@ -2,13 +2,8 @@ import { untracked } from '@angular/core';
 
 import { TableColumnInternal } from '../types/internal.types';
 import { BaseColumnModeStrategy } from './base-column-mode-strategy';
-import { columnsByPinArr, gridColumnTemplate } from './column';
 
 export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
-  gridColumnTemplate(columns: TableColumnInternal[]): string {
-    return gridColumnTemplate(columnsByPinArr(columns));
-  }
-
   /**
    * Distributes available space among columns to the right of a resized column,
    * overflowing when necessary and respecting minimum and maximum widths.

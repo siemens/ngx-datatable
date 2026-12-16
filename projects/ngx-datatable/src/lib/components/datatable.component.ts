@@ -20,7 +20,6 @@ import {
   TemplateRef,
   viewChild
 } from '@angular/core';
-import { Subscription } from 'rxjs';
 
 import { ScrollContainerDirective } from '../directives/scroll-container.directive';
 import {
@@ -127,7 +126,9 @@ export class DatatableComponent<TRow extends Row = any>
     // This is the old injection token for backward compatibility.
     inject<NgxDatatableConfig>('configuration' as any, { optional: true }) ??
     {};
+  /** @internal */
   readonly datatableConfiguration = new DatatableConfiguration(this, this.globalConfiguration);
+  /** @internal */
   readonly controller = new DatatableController<TRow>(this);
   protected readonly configuration = this.datatableConfiguration.configuration;
 
@@ -540,7 +541,7 @@ export class DatatableComponent<TRow extends Row = any>
   /**
    * Custom summary row template gathered from the ContentChild
    */
-  readonly summaryRowDirective = contentChild(DatatableSummaryRowDirective);
+  protected readonly summaryRowDirective = contentChild(DatatableSummaryRowDirective);
 
   /**
    * Footer template gathered from the ContentChild
@@ -577,7 +578,7 @@ export class DatatableComponent<TRow extends Row = any>
   /**
    * Returns if all rows are selected.
    */
-  readonly allRowsSelected = computed(() => {
+  protected readonly allRowsSelected = computed(() => {
     const selected = this.selected();
     let allRowsSelected = selected.length === this.rows()?.length;
 
@@ -603,11 +604,6 @@ export class DatatableComponent<TRow extends Row = any>
     const headerHeight: number | string = this.headerHeight();
     return typeof headerHeight === 'string' ? (headerHeight as string) !== 'auto' : true;
   });
-  /**
-   * The calculated row count.
-   * @deprecated This is an internal property. Use {@link count} for external paging instead.
-   */
-  readonly rowCount = this.controller.rowCount;
 
   /** This counter is increased when in-place changes to `rows` are detected, triggering an update of `_internalRows`. */
   private readonly _rowDiffCount = signal(0);
@@ -700,18 +696,11 @@ export class DatatableComponent<TRow extends Row = any>
    */
   readonly _gridTemplateColumns = computed(() => this.columnStrategy().gridColumnTemplate());
 
-  /**
-   * The current page offset, corrected to remain within the available pages.
-   * @deprecated This is an internal property. Use {@link offset} instead.
-   */
-  readonly correctedOffset = computed(() => this.controller.offset());
-
-  readonly totalColumnGroupWidths = computed(() => {
+  protected readonly totalColumnGroupWidths = computed(() => {
     const colsByPin = columnsByPin(this._internalColumns());
     return columnGroupWidths(colsByPin, this._internalColumns()).total;
   });
 
-  _subscriptions: Subscription[] = [];
   _defaultColumnWidth = this.globalConfiguration.defaultColumnWidth ?? 150;
 
   private readonly columnLayoutContext: ColumnLayoutContext = {
@@ -826,10 +815,9 @@ export class DatatableComponent<TRow extends Row = any>
    * @param originalArray the original array passed via parameter
    * @param groupBy the key of the column to group the data by
    */
-  groupArrayBy(originalArray: (TRow | undefined)[], groupBy: keyof TRow) {
+  private groupArrayBy(originalArray: (TRow | undefined)[], groupBy: keyof TRow) {
     // create a map to hold groups with their corresponding results
     const map = new Map<TRow[keyof TRow], TRow[]>();
-    let i = 0;
 
     originalArray.forEach(item => {
       if (!item) {
@@ -844,7 +832,6 @@ export class DatatableComponent<TRow extends Row = any>
       } else {
         value.push(item);
       }
-      i++;
     });
 
     const addGroup = (key: TRow[keyof TRow], value: TRow[]) => ({ key, value });
@@ -854,35 +841,17 @@ export class DatatableComponent<TRow extends Row = any>
   }
 
   /**
-   * @deprecated No-op. Dimensions are kept current by a `ResizeObserver` on the
-   * scroll container and body; this will be removed in a future release.
-   */
-  recalculate(): void {}
-
-  /**
-   * @deprecated No-op. The `window:resize` listener was replaced by a
-   * `ResizeObserver`; this will be removed in a future release.
-   */
-  onWindowResize(): void {}
-
-  /**
    * Recalculates the column widths based on column width
    * distribution mode and scrollbar offsets.
    */
-  recalculateColumns(): void {
+  private recalculateColumns(): void {
     this.columnStrategy().recalculate();
   }
 
   /**
-   * @deprecated No-op. Dimensions are kept current by a `ResizeObserver` on the
-   * scroll container and body; this will be removed in a future release.
-   */
-  recalculateDims(): void {}
-
-  /**
    * Body triggered a page event.
    */
-  onBodyPage(offset: number): void {
+  protected onBodyPage(offset: number): void {
     // Avoid pagination caming from body events like scroll when the table
     // has no virtualization and the external paging is enable.
     // This means, let's the developer handle pagination by my him(her) self
@@ -906,7 +875,7 @@ export class DatatableComponent<TRow extends Row = any>
   /**
    * The body triggered a scroll event.
    */
-  onBodyScroll(event: ScrollEvent): void {
+  protected onBodyScroll(event: ScrollEvent): void {
     this._offsetX = event.offsetX;
     this.scroll.emit(event);
   }
@@ -914,7 +883,7 @@ export class DatatableComponent<TRow extends Row = any>
   /**
    * The footer triggered a page event.
    */
-  onFooterPage(event: PagerPageEvent) {
+  protected onFooterPage(event: PagerPageEvent) {
     this.offset.set(event.page - 1);
     this._bodyComponent().syncScrollOffset();
 
@@ -932,25 +901,15 @@ export class DatatableComponent<TRow extends Row = any>
   }
 
   /**
-   * Recalculates the sizes of the page
-   * @deprecated This method has no effect. Use {@link pageSize} to retrieve the calculated page size.
-   */
-  calcPageSize(): number {
-    return this.controller.pageSize();
-  }
-
-  /**
-   * Calculates the row count.
-   * @deprecated This is an internal method. Use {@link count} for external paging instead.
-   */
-  calcRowCount(): number {
-    return this.controller.rowCount();
-  }
-
-  /**
    * The header triggered a contextmenu event.
    */
-  onColumnContextmenu({ event, column }: { event: MouseEvent; column: TableColumnInternal }): void {
+  protected onColumnContextmenu({
+    event,
+    column
+  }: {
+    event: MouseEvent;
+    column: TableColumnInternal;
+  }): void {
     this.tableContextmenu.emit({
       event,
       type: 'header',
@@ -961,21 +920,21 @@ export class DatatableComponent<TRow extends Row = any>
   /**
    * The body triggered a contextmenu event.
    */
-  onRowContextmenu({ event, row }: { event: MouseEvent; row: RowOrGroup<TRow> }): void {
+  protected onRowContextmenu({ event, row }: { event: MouseEvent; row: RowOrGroup<TRow> }): void {
     this.tableContextmenu.emit({ event, type: 'body', content: row });
   }
 
   /**
    * The header triggered a column resize start event.
    */
-  onColumnResizeStart(column: TableColumnInternal): void {
+  protected onColumnResizeStart(column: TableColumnInternal): void {
     this.columnStrategy().resizeStart(column);
   }
 
   /**
    * The header triggered a column resize event.
    */
-  onColumnResize({ column, newValue }: ColumnResizeEventInternal): void {
+  protected onColumnResize({ column, newValue }: ColumnResizeEventInternal): void {
     /* Safari/iOS 10.2 workaround */
     if (column === undefined) {
       return;
@@ -990,7 +949,7 @@ export class DatatableComponent<TRow extends Row = any>
     });
   }
 
-  onColumnResizing({ column, newValue }: ColumnResizeEventInternal): void {
+  protected onColumnResizing({ column, newValue }: ColumnResizeEventInternal): void {
     if (column === undefined) {
       return;
     }
@@ -1000,7 +959,7 @@ export class DatatableComponent<TRow extends Row = any>
   /**
    * The header triggered a column re-order event.
    */
-  onColumnReorder(event: ReorderEventInternal): void {
+  protected onColumnReorder(event: ReorderEventInternal): void {
     const { column, newValue, prevValue } = event;
     const cols = this._internalColumns().slice();
     const prevCol = cols[newValue];
@@ -1035,7 +994,7 @@ export class DatatableComponent<TRow extends Row = any>
   /**
    * The header triggered a column sort event.
    */
-  onColumnSort(event: SortEvent): void {
+  protected onColumnSort(event: SortEvent): void {
     // clean selected rows
     if (this.selectAllRowsOnPage()) {
       this.selected.set([]);
@@ -1059,7 +1018,7 @@ export class DatatableComponent<TRow extends Row = any>
   /**
    * Toggle all row selection
    */
-  onHeaderSelect(): void {
+  protected onHeaderSelect(): void {
     if (this.selectAllRowsOnPage()) {
       // before we splice, chk if we currently have all selected
       const { first, last } = this._bodyComponent().indexes();
@@ -1099,7 +1058,7 @@ export class DatatableComponent<TRow extends Row = any>
   /**
    * A row was expanded or collapsed for tree
    */
-  onTreeAction(event: { row: TRow }) {
+  protected onTreeAction(event: { row: TRow }) {
     const row = event.row;
     // TODO: For duplicated items this will not work
     const treeToRel = this.treeToRelation();
@@ -1114,7 +1073,6 @@ export class DatatableComponent<TRow extends Row = any>
     this.resizeObserver?.disconnect();
     clearTimeout(this.widthResizeDebounce);
     clearTimeout(this.heightResizeDebounce);
-    this._subscriptions.forEach(subscription => subscription.unsubscribe());
   }
 
   scrollToRow(row: TRow, options?: ScrollToRowOptions): void {

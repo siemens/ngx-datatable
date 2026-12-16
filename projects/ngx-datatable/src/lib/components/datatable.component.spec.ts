@@ -62,7 +62,7 @@ describe('DatatableComponent', () => {
     component = fixture.componentInstance;
   });
 
-  it('keeps deprecated page-size accessors in sync with the controller', async () => {
+  it('keeps pageSize in sync with the controller', async () => {
     component.rows.set(Array.from({ length: 12 }, (_, id) => ({ id })));
     component.limit.set(5);
     await fixture.whenStable();
@@ -71,11 +71,9 @@ describe('DatatableComponent', () => {
     ).componentInstance;
 
     expect(datatable.pageSize()).toBe(5);
-    expect(datatable.calcPageSize()).toBe(5);
     component.limit.set(10);
     await fixture.whenStable();
     expect(datatable.pageSize()).toBe(10);
-    expect(datatable.calcPageSize()).toBe(10);
   });
 
   it('should use the natural header height by default', async () => {
@@ -968,12 +966,13 @@ describe('DatatableComponent With Frozen columns', () => {
     const datatableComponent = fixture.debugElement.query(
       By.directive(DatatableComponent)
     ).componentInstance;
+    const header = fixture.debugElement.query(By.css('datatable-header'));
 
-    const column = datatableComponent.columnTemplates()[0];
+    const column = datatableComponent._internalColumns()[0];
     vi.spyOn(datatableComponent.reorder, 'emit');
 
     // Try to move 'Name' (frozenLeft) to index 2
-    datatableComponent.onColumnReorder({ prevValue: 0, newValue: 2, column });
+    header.triggerEventHandler('reorder', { prevValue: 0, newValue: 2, column });
     await fixture.whenStable();
     expect(datatableComponent.reorder.emit).not.toHaveBeenCalled();
   });
@@ -982,12 +981,13 @@ describe('DatatableComponent With Frozen columns', () => {
     const datatableComponent = fixture.debugElement.query(
       By.directive(DatatableComponent)
     ).componentInstance;
+    const header = fixture.debugElement.query(By.css('datatable-header'));
 
-    const column = datatableComponent.columnTemplates()[4];
+    const column = datatableComponent._internalColumns()[4];
     vi.spyOn(datatableComponent.reorder, 'emit');
 
     // Try to move 'State' (frozenRight) to index 0 (should not move out of frozenRight group)
-    datatableComponent.onColumnReorder({ prevValue: 4, newValue: 0, column });
+    header.triggerEventHandler('reorder', { prevValue: 4, newValue: 0, column });
     await fixture.whenStable();
     expect(datatableComponent.reorder.emit).not.toHaveBeenCalled();
   });
@@ -995,13 +995,14 @@ describe('DatatableComponent With Frozen columns', () => {
   it('should not allow moving non-frozen columns into frozenLeft or frozenRight groups', async () => {
     const datatableComponent = fixture.debugElement.query(By.directive(DatatableComponent))
       .componentInstance as DatatableComponent;
+    const header = fixture.debugElement.query(By.css('datatable-header'));
 
     const genderColumn = datatableComponent.columnTemplates()[1];
     const cityColumn = datatableComponent.columnTemplates()[3];
     vi.spyOn(datatableComponent.reorder, 'emit');
 
     // Try to move 'Gender' (non-frozen) to index 0 (frozenLeft group)
-    datatableComponent.onColumnReorder({
+    header.triggerEventHandler('reorder', {
       prevValue: 1,
       newValue: 0,
       column: genderColumn.column() as any
@@ -1010,7 +1011,7 @@ describe('DatatableComponent With Frozen columns', () => {
     expect(datatableComponent.reorder.emit).not.toHaveBeenCalled();
 
     // Try to move 'City' (non-frozen) to index 4 (frozenRight group)
-    datatableComponent.onColumnReorder({
+    header.triggerEventHandler('reorder', {
       prevValue: 3,
       newValue: 4,
       column: cityColumn.column() as any

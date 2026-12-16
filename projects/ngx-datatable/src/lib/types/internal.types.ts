@@ -11,11 +11,10 @@ export interface PinnedColumns {
   columns: TableColumnInternal[];
 }
 
-export interface ColumnGroupWidth {
-  left: number;
-  center: number;
-  right: number;
-  total: number;
+export interface ColumnResizeStartEventInternal {
+  column: TableColumnInternal;
+  /** Measured rendered width of every column. */
+  widths: ReadonlyMap<TableColumnInternal, number>;
 }
 
 export interface ColumnResizeEventInternal {
@@ -53,7 +52,7 @@ export interface CellActiveEvent<TRow> {
   treeStatus?: TreeStatus;
 }
 
-/** Parsed column width. Strategies that do not support `fr` ignore the unit. */
+/** Parsed column width. Only the grid column mode lays out `fr` widths. */
 export interface ColumnTrackSize {
   unit: 'px' | 'fr';
   value: number;

@@ -61,12 +61,12 @@ export interface TableColumn<TRow extends Row = any> {
   flexGrow?: number;
 
   /**
-   * Minimum column width in pixels.
+   * Minimum column width in pixels. Applied in every column mode.
    */
   minWidth?: number;
 
   /**
-   * Maximum column width in pixels.
+   * Maximum column width in pixels. Not supported in `grid` column mode.
    */
   maxWidth?: number;
 

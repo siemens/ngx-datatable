@@ -4,10 +4,9 @@ import { TableColumnGroup, TableColumnInternal } from '../types/internal.types';
 import { TableColumnProp } from '../types/table-column.type';
 import { BaseColumnModeStrategy } from './base-column-mode-strategy';
 import { columnsByPin, columnsByPinArr, columnTotalWidth, gridColumnTemplate } from './column';
-import type { ColumnLayoutContext } from './column-mode-strategy';
 
 export class FlexColumnModeStrategy extends BaseColumnModeStrategy {
-  override resizeStart(column: TableColumnInternal): void {
+  protected override onResizeStart(column: TableColumnInternal): void {
     // Stop auto-resizing columns the user manually resizes.
     column.canAutoResize = false;
   }
@@ -17,12 +16,14 @@ export class FlexColumnModeStrategy extends BaseColumnModeStrategy {
   }
 
   /** Adjusts widths according to flexGrow while respecting manually resized columns. */
-  recalculate(context: ColumnLayoutContext): void {
+  protected layout(): void {
+    const columns = this.context.columns();
+    const width = this.context.width();
     // Width signals are both read and written by the distribution algorithm.
-    untracked(() => this.distribute(context));
+    untracked(() => this.distribute(columns, width));
   }
 
-  private distribute({ columns, width }: ColumnLayoutContext): void {
+  private distribute(columns: TableColumnInternal[], width: number): void {
     const columnsWidth = columnTotalWidth(columns);
     const totalFlexGrow = columns.reduce((total, column) => total + (column.flexGrow ?? 0), 0);
     const colsByGroup = columnsByPin(columns);

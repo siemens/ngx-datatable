@@ -12,47 +12,55 @@ import { FlexColumnModeStrategy } from './flex-column-mode-strategy';
 import { ForceColumnModeStrategy } from './force-column-mode-strategy';
 import { orderByComparator } from './sort';
 
-const context = (
-  columns: TableColumnInternal[],
-  width: number,
-  allowBleed = false
-): ColumnLayoutContext => ({
-  columns,
-  width,
-  allowBleed,
-  defaultColumnWidth: 150,
-  verticalScrollWidth: 0
-});
+/** Creates a new layout context with writable signals, so tests can set its inputs. */
+const createContext = () =>
+  ({
+    columns: signal<TableColumnInternal[]>([]),
+    width: signal(0),
+    scrollbarH: signal(false),
+    defaultColumnWidth: signal(150),
+    verticalScrollWidth: signal(0)
+  }) satisfies ColumnLayoutContext;
+
+type TestLayoutContext = ReturnType<typeof createContext>;
 
 describe('Column mode strategies', () => {
   it('creates a new strategy instance for each request', () => {
-    expect(columnModeStrategyFactories.standard()).toBeInstanceOf(StandardColumnModeStrategy);
-    expect(columnModeStrategyFactories.flex()).toBeInstanceOf(FlexColumnModeStrategy);
-    expect(columnModeStrategyFactories.force()).toBeInstanceOf(ForceColumnModeStrategy);
-    expect(columnModeStrategyFactories.flex()).not.toBe(columnModeStrategyFactories.flex());
+    const ctx = createContext();
+    expect(columnModeStrategyFactories.standard(ctx)).toBeInstanceOf(StandardColumnModeStrategy);
+    expect(columnModeStrategyFactories.flex(ctx)).toBeInstanceOf(FlexColumnModeStrategy);
+    expect(columnModeStrategyFactories.force(ctx)).toBeInstanceOf(ForceColumnModeStrategy);
+    expect(columnModeStrategyFactories.flex(ctx)).not.toBe(columnModeStrategyFactories.flex(ctx));
   });
 
   it('limits the resized width to the minimum and maximum width', () => {
-    const [column] = toInternalColumn([{ prop: 'id', minWidth: 50, maxWidth: 200 }]);
+    for (const factory of Object.values(columnModeStrategyFactories)) {
+      const [column] = toInternalColumn([{ prop: 'id', minWidth: 50, maxWidth: 200 }]);
+      const ctx = createContext();
+      ctx.columns.set([column]);
+      ctx.width.set(1000);
+      const strategy = factory(ctx);
 
-    for (const strategy of [
-      new StandardColumnModeStrategy(),
-      new FlexColumnModeStrategy(),
-      new ForceColumnModeStrategy()
-    ]) {
-      expect(strategy.resizing(column, 20)).toBe(50);
-      expect(strategy.resizing(column, 120)).toBe(120);
-      expect(strategy.resizing(column, 300)).toBe(200);
-      expect(strategy.resizeEnd(column, 20)).toBe(50);
-      expect(strategy.resizeEnd(column, 300)).toBe(200);
+      strategy.resizeStart(column);
+      strategy.resizing(column, 20);
+      expect(column.width()).toBe(50);
+      strategy.resizing(column, 120);
+      expect(column.width()).toBe(120);
+      strategy.resizing(column, 300);
+      expect(column.width()).toBe(200);
+      expect(strategy.resizeEnd(column, 20).newWidth).toBe(50);
+      // No drag in progress anymore, so the current width is the old width.
+      expect(strategy.resizeEnd(column, 300)).toEqual({ oldWidth: 50, newWidth: 200 });
     }
   });
 
   describe('ForceColumnModeStrategy', () => {
+    let ctx: TestLayoutContext;
     let strategy: ForceColumnModeStrategy;
 
     beforeEach(() => {
-      strategy = new ForceColumnModeStrategy();
+      ctx = createContext();
+      strategy = new ForceColumnModeStrategy(ctx);
     });
 
     describe('when column expanded', () => {
@@ -63,8 +71,10 @@ describe('Column mode strategies', () => {
           { prop: 'email', width: 250, canAutoResize: true }
         ]);
 
+        ctx.columns.set(columns);
+        ctx.width.set(750);
+        ctx.scrollbarH.set(true);
         strategy.resizing(columns[1], 400); // Column 2 expanded from 250 to 400
-        strategy.recalculate(context(columns, 750, true));
 
         expect(columns[0].width()).toBe(250); // Not changed
         expect(columns[1].width()).toBe(400);
@@ -80,8 +90,10 @@ describe('Column mode strategies', () => {
           { prop: 'email', width: 250, canAutoResize: true }
         ]);
 
+        ctx.columns.set(columns);
+        ctx.width.set(750);
+        ctx.scrollbarH.set(true);
         strategy.resizing(columns[1], 180); // Column 2 contracted from 250 to 180
-        strategy.recalculate(context(columns, 750, true));
 
         expect(columns[0].width()).toBe(250); // Not changed
         expect(columns[1].width()).toBe(180);
@@ -97,7 +109,9 @@ describe('Column mode strategies', () => {
           { prop: 'email', width: 100, canAutoResize: true }
         ]);
 
-        strategy.recalculate(context(columns, 270));
+        ctx.columns.set(columns);
+        ctx.width.set(270);
+        strategy.recalculate();
 
         expect(columns.map(c => c.width())).toEqual([95, 87.5, 87.5]);
       });
@@ -109,7 +123,9 @@ describe('Column mode strategies', () => {
           { prop: 'email', width: 100, canAutoResize: true }
         ]);
 
-        strategy.recalculate(context(columns, 390)); // Clamps 'id', then 'name'
+        ctx.columns.set(columns);
+        ctx.width.set(390);
+        strategy.recalculate(); // Clamps 'id', then 'name'
 
         expect(columns.map(c => c.width())).toEqual([110, 130, 150]);
       });
@@ -117,10 +133,12 @@ describe('Column mode strategies', () => {
   });
 
   describe('FlexColumnModeStrategy', () => {
+    let ctx: TestLayoutContext;
     let strategy: FlexColumnModeStrategy;
 
     beforeEach(() => {
-      strategy = new FlexColumnModeStrategy();
+      ctx = createContext();
+      strategy = new FlexColumnModeStrategy(ctx);
     });
 
     describe('flex mode', () => {
@@ -165,7 +183,9 @@ describe('Column mode strategies', () => {
 
         const givenTableWidth = 1180;
 
-        strategy.recalculate(context(cols, givenTableWidth));
+        ctx.columns.set(cols);
+        ctx.width.set(givenTableWidth);
+        strategy.recalculate();
 
         const totalAdjustedColumnWidths = cols.map(c => c.width()).reduce((p, c) => p + c, 0);
         expect(totalAdjustedColumnWidths).toBeCloseTo(givenTableWidth, 0.001);
@@ -190,7 +210,9 @@ describe('Column mode strategies', () => {
         ]);
         const maxWidth = 199;
 
-        strategy.recalculate(context(cols, maxWidth));
+        ctx.columns.set(cols);
+        ctx.width.set(maxWidth);
+        strategy.recalculate();
 
         const totalAdjustedColumnWidths = cols.map(c => c.width()).reduce((p, c) => p + c, 0);
         expect(totalAdjustedColumnWidths).toBeGreaterThan(maxWidth);
@@ -214,7 +236,9 @@ describe('Column mode strategies', () => {
           }
         ]);
 
-        strategy.recalculate(context(cols, 40));
+        ctx.columns.set(cols);
+        ctx.width.set(40);
+        strategy.recalculate();
 
         for (const col of cols) {
           expect(col.width() - col.minWidth!).toBeGreaterThanOrEqual(0);
@@ -263,8 +287,10 @@ describe('Column mode strategies', () => {
           }
         ];
 
+        ctx.columns.set(cols);
+        ctx.width.set(500);
         strategy.resizeStart(cols[1]); // Column 2 manually resized, stops auto-resizing
-        strategy.recalculate(context(cols, 500));
+        strategy.recalculate();
         expect(cols.map(c => c.width())).toEqual([100, 200, 200]);
       });
     });

@@ -1,22 +1,57 @@
 import { TableColumnInternal } from '../types/internal.types';
-import type { ColumnLayoutContext, ColumnModeStrategy } from './column-mode-strategy';
+import type {
+  ColumnLayoutContext,
+  ColumnModeStrategy,
+  ColumnResizeResult
+} from './column-mode-strategy';
 
 /**
- * Base for the strategies that keep the `minWidth` and `maxWidth` limits of
- * a column while it is resized.
+ * Base for the strategies: tracks the width of a column from the start of a
+ * resize, applies the user resized width within the `minWidth` and `maxWidth`
+ * limits of the column and updates the layout afterwards.
  */
 export abstract class BaseColumnModeStrategy implements ColumnModeStrategy {
-  abstract recalculate(context: ColumnLayoutContext): void;
+  private drag?: { column: TableColumnInternal; width: number };
+
+  constructor(protected readonly context: ColumnLayoutContext) {}
+
   abstract gridColumnTemplate(columns: TableColumnInternal[]): string;
 
-  resizeStart(_column: TableColumnInternal): void {}
+  /**
+   * Applies the strategy specific layout. Only called while the table has a width.
+   * @param resizedColumn the column the user just resized, if any.
+   */
+  protected abstract layout(resizedColumn?: TableColumnInternal): void;
 
-  resizing(column: TableColumnInternal, width: number): number {
-    return this.limitWidth(column, width);
+  recalculate(resizedColumn?: TableColumnInternal): void {
+    if (this.context.width()) {
+      this.layout(resizedColumn);
+    }
   }
 
-  resizeEnd(column: TableColumnInternal, width: number): number {
-    return this.limitWidth(column, width);
+  resizeStart(column: TableColumnInternal): void {
+    this.drag = { column, width: column.width() };
+    this.onResizeStart(column);
+  }
+
+  /** Hook for strategies that need to react when the user starts resizing a column. */
+  protected onResizeStart(_column: TableColumnInternal): void {}
+
+  resizing(column: TableColumnInternal, width: number): void {
+    this.applyResize(column, width);
+  }
+
+  resizeEnd(column: TableColumnInternal, width: number): ColumnResizeResult {
+    const oldWidth = this.drag?.column === column ? this.drag.width : column.width();
+    this.drag = undefined;
+    return { oldWidth, newWidth: this.applyResize(column, width) };
+  }
+
+  private applyResize(column: TableColumnInternal, width: number): number {
+    const limitedWidth = this.limitWidth(column, width);
+    column.width.set(limitedWidth);
+    this.recalculate(column);
+    return limitedWidth;
   }
 
   private limitWidth({ minWidth, maxWidth }: TableColumnInternal, width: number): number {

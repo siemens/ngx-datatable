@@ -58,7 +58,7 @@ import { TableColumn } from '../types/table-column.type';
 import { ArrayDiffer } from '../utils/array-differ';
 import { columnGroupWidths, columnsByPin } from '../utils/column';
 import { toInternalColumn, toPublicColumn } from '../utils/column-helper';
-import { columnModeStrategyFactories } from '../utils/column-mode-strategy';
+import { ColumnLayoutContext, columnModeStrategyFactories } from '../utils/column-mode-strategy';
 import { numberOrUndefinedAttribute } from '../utils/number-or-undefined-attribute';
 import { sortGroupedRows, sortRows } from '../utils/sort';
 import { DATATABLE_COMPONENT_TOKEN } from '../utils/table-token';
@@ -209,7 +209,7 @@ export class DatatableComponent<TRow extends Row = any>
   readonly columnMode = input<ColumnMode | keyof typeof ColumnMode>('standard');
 
   private readonly columnStrategy = computed(() =>
-    columnModeStrategyFactories[this.columnMode()]()
+    columnModeStrategyFactories[this.columnMode()](this.columnLayoutContext)
   );
 
   /**
@@ -591,6 +591,8 @@ export class DatatableComponent<TRow extends Row = any>
   });
 
   readonly tableWidth = signal(0);
+  /** Width of the vertical scrollbar of the scroll container, measured with {@link tableWidth}. */
+  private readonly verticalScrollWidth = signal(0);
   readonly bodyHeight = signal(0);
   readonly pageSize = this.controller.pageSize;
   readonly _isFixedHeader = computed(() => {
@@ -713,6 +715,15 @@ export class DatatableComponent<TRow extends Row = any>
 
   _subscriptions: Subscription[] = [];
   _defaultColumnWidth = this.globalConfiguration.defaultColumnWidth ?? 150;
+
+  private readonly columnLayoutContext: ColumnLayoutContext = {
+    columns: this._internalColumns,
+    width: this.tableWidth,
+    scrollbarH: this.scrollbarH,
+    defaultColumnWidth: signal(this._defaultColumnWidth).asReadonly(),
+    verticalScrollWidth: this.verticalScrollWidth.asReadonly()
+  };
+
   /**
    * To have this available for all components.
    * The Footer itself is not available in the injection context in templates,
@@ -747,6 +758,7 @@ export class DatatableComponent<TRow extends Row = any>
             const contentBox = entry.contentBoxSize[0];
             clearTimeout(this.widthResizeDebounce);
             this.widthResizeDebounce = setTimeout(() => {
+              this.verticalScrollWidth.set(this._scrollContainer().verticalScrollWidth);
               this.tableWidth.set(contentBox.inlineSize);
             }, 5);
           } else if (entry.target === bodyElement) {
@@ -759,6 +771,7 @@ export class DatatableComponent<TRow extends Row = any>
       });
       this.resizeObserver.observe(scrollContainer);
       this.resizeObserver.observe(this._bodyElement().nativeElement);
+      this.verticalScrollWidth.set(this._scrollContainer().verticalScrollWidth);
       this.tableWidth.set(scrollContainer.clientWidth);
       this.bodyHeight.set(this._bodyElement().nativeElement.getBoundingClientRect().height);
     });
@@ -858,23 +871,9 @@ export class DatatableComponent<TRow extends Row = any>
    * Recalculates the column widths based on column width
    * distribution mode and scrollbar offsets.
    */
-  recalculateColumns(allowBleed: boolean = this.scrollbarH()): TableColumnInternal[] {
-    const width = this.tableWidth();
-    const columns = this._internalColumns();
-    const strategy = this.columnStrategy();
-    if (!width) {
-      return [];
-    }
-
-    strategy.recalculate({
-      columns,
-      width,
-      allowBleed,
-      defaultColumnWidth: this._defaultColumnWidth,
-      verticalScrollWidth: this._scrollContainer().verticalScrollWidth
-    });
-
-    return columns;
+  recalculateColumns(): TableColumnInternal[] {
+    this.columnStrategy().recalculate();
+    return this._internalColumns();
   }
 
   /**
@@ -979,19 +978,18 @@ export class DatatableComponent<TRow extends Row = any>
   /**
    * The header triggered a column resize event.
    */
-  onColumnResize({ column, newValue, prevValue }: ColumnResizeEventInternal): void {
+  onColumnResize({ column, newValue }: ColumnResizeEventInternal): void {
     /* Safari/iOS 10.2 workaround */
     if (column === undefined) {
       return;
     }
 
-    const width = this.columnStrategy().resizeEnd(column, newValue);
-    this.applyColumnWidth(column, width);
+    const { oldWidth, newWidth } = this.columnStrategy().resizeEnd(column, newValue);
 
     this.resize.emit({
       column: toPublicColumn(column),
-      newValue: width,
-      prevValue
+      newValue: newWidth,
+      prevValue: oldWidth
     });
   }
 
@@ -999,12 +997,7 @@ export class DatatableComponent<TRow extends Row = any>
     if (column === undefined) {
       return;
     }
-    this.applyColumnWidth(column, this.columnStrategy().resizing(column, newValue));
-  }
-
-  private applyColumnWidth(column: TableColumnInternal, width: number): void {
-    column.width.set(width);
-    this.recalculateColumns();
+    this.columnStrategy().resizing(column, newValue);
   }
 
   /**

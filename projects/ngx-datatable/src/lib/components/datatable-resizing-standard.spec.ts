@@ -42,7 +42,8 @@ describe('Datatable resizing: standard strategy', () => {
     expect(table.resize).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         column: expect.objectContaining({ prop: 'B', width: 150 }),
-        newValue: 150
+        newValue: 150,
+        newWidth: '150px'
       })
     );
     // BUG: completion prevValue is the last live width, not the drag-start width.

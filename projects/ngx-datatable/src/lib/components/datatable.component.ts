@@ -985,11 +985,15 @@ export class DatatableComponent<TRow extends Row = any>
       return;
     }
 
+    const { unit: oldUnit } = column.width();
     const width = this.columnStrategy().resizeEnd(column, newValue);
     this.applyColumnWidth(column, width);
+    const { unit: newUnit } = column.width();
 
     this.resize.emit({
       column: toPublicColumn(column),
+      oldWidth: `${prevValue}${oldUnit}`,
+      newWidth: `${width}${newUnit}`,
       newValue: width,
       prevValue
     });

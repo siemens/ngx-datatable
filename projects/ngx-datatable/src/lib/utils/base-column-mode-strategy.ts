@@ -1,4 +1,5 @@
 import { TableColumnInternal } from '../types/internal.types';
+import { columnsByPinArr, gridColumnTemplate } from './column';
 import type {
   ColumnLayoutContext,
   ColumnModeStrategy,
@@ -15,7 +16,9 @@ export abstract class BaseColumnModeStrategy implements ColumnModeStrategy {
 
   constructor(protected readonly context: ColumnLayoutContext) {}
 
-  abstract gridColumnTemplate(columns: TableColumnInternal[]): string;
+  gridColumnTemplate(): string {
+    return gridColumnTemplate(columnsByPinArr(this.context.columns()));
+  }
 
   /**
    * Applies the strategy specific layout. Only called while the table has a width.
@@ -31,11 +34,7 @@ export abstract class BaseColumnModeStrategy implements ColumnModeStrategy {
 
   resizeStart(column: TableColumnInternal): void {
     this.drag = { column, width: column.width() };
-    this.onResizeStart(column);
   }
-
-  /** Hook for strategies that need to react when the user starts resizing a column. */
-  protected onResizeStart(_column: TableColumnInternal): void {}
 
   resizing(column: TableColumnInternal, width: number): void {
     this.applyResize(column, width);

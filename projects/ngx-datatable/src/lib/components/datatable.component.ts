@@ -698,9 +698,7 @@ export class DatatableComponent<TRow extends Row = any>
    * header and every body row align to the same column tracks via `var()`,
    * instead of each row binding its own (identical) template string.
    */
-  readonly _gridTemplateColumns = computed(() =>
-    this.columnStrategy().gridColumnTemplate(this._internalColumns())
-  );
+  readonly _gridTemplateColumns = computed(() => this.columnStrategy().gridColumnTemplate());
 
   /**
    * The current page offset, corrected to remain within the available pages.
@@ -871,9 +869,8 @@ export class DatatableComponent<TRow extends Row = any>
    * Recalculates the column widths based on column width
    * distribution mode and scrollbar offsets.
    */
-  recalculateColumns(): TableColumnInternal[] {
+  recalculateColumns(): void {
     this.columnStrategy().recalculate();
-    return this._internalColumns();
   }
 
   /**

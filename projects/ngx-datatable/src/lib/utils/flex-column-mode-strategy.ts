@@ -3,16 +3,13 @@ import { untracked } from '@angular/core';
 import { TableColumnGroup, TableColumnInternal } from '../types/internal.types';
 import { TableColumnProp } from '../types/table-column.type';
 import { BaseColumnModeStrategy } from './base-column-mode-strategy';
-import { columnsByPin, columnsByPinArr, columnTotalWidth, gridColumnTemplate } from './column';
+import { columnsByPin, columnTotalWidth } from './column';
 
 export class FlexColumnModeStrategy extends BaseColumnModeStrategy {
-  protected override onResizeStart(column: TableColumnInternal): void {
+  override resizeStart(column: TableColumnInternal): void {
+    super.resizeStart(column);
     // Stop auto-resizing columns the user manually resizes.
     column.canAutoResize = false;
-  }
-
-  gridColumnTemplate(columns: TableColumnInternal[]): string {
-    return gridColumnTemplate(columnsByPinArr(columns));
   }
 
   /** Adjusts widths according to flexGrow while respecting manually resized columns. */

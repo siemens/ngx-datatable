@@ -6,6 +6,7 @@ import {
   ApiItemKind,
   ApiModel,
   ApiPropertyItem,
+  ApiProtectedMixin,
   ReleaseTag
 } from '@microsoft/api-extractor-model';
 import {
@@ -109,7 +110,8 @@ function isDocumented(item: ApiItem): boolean {
   return (
     (item.kind === ApiItemKind.Constructor ||
       (item.displayName !== '' && item.displayName[0] !== '_' && item.displayName[0] !== 'ɵ')) &&
-    (!('releaseTag' in item) || item.releaseTag !== ReleaseTag.Internal)
+    (!('releaseTag' in item) || item.releaseTag !== ReleaseTag.Internal) &&
+    !(ApiProtectedMixin.isBaseClassOf(item) && item.isProtected)
   );
 }
 

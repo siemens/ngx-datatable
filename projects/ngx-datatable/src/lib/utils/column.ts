@@ -1,5 +1,5 @@
 import {
-  ColumnGroupWidth,
+  ColumnWidths,
   PinnedColumns,
   TableColumnGroup,
   TableColumnInternal
@@ -31,26 +31,22 @@ export const columnsByPin = (cols: TableColumnInternal[]) => {
 };
 
 /**
- * Returns the widths of all group sets of a column
- */
-export const columnGroupWidths = (
-  groups: TableColumnGroup,
-  all: TableColumnInternal[]
-): ColumnGroupWidth => {
-  return {
-    left: columnTotalWidth(groups.left),
-    center: columnTotalWidth(groups.center),
-    right: columnTotalWidth(groups.right),
-    total: Math.floor(columnTotalWidth(all))
-  };
-};
-
-/**
  * Calculates the total width of all columns
  */
-export const columnTotalWidth = (columns?: TableColumnInternal[]) => {
-  return columns?.reduce((total, column) => total + column.width(), 0) ?? 0;
-};
+export const columnTotalWidth = (columns: TableColumnInternal[]) =>
+  columns.reduce((total, column) => total + column.currentWidth(), 0);
+
+/**
+ * Equality for column widths, so a layout with unchanged widths does not notify.
+ */
+export const columnWidthsEqual = (a: ColumnWidths, b: ColumnWidths): boolean =>
+  a.size === b.size && Array.from(a).every(([column, width]) => b.get(column) === width);
+
+/**
+ * Returns the current width of a column, falling back to its configured width.
+ */
+export const columnWidth = (column: TableColumnInternal, widths: ColumnWidths): number =>
+  widths.get(column.$$id) ?? column.width;
 
 /**
  * Builds the `grid-template-columns` value for the combined css-grid.
@@ -61,15 +57,15 @@ export const columnTotalWidth = (columns?: TableColumnInternal[]) => {
  * `minWidth`/`maxWidth` are baked into the track via `clamp()`/`min()`/`max()`
  * so the constraints are enforced once on the shared grid instead of per cell.
  */
-export const gridColumnTemplate = (cols: PinnedColumns[]): string => {
+export const gridColumnTemplate = (cols: PinnedColumns[], widths: ColumnWidths): string => {
   return cols
     .flatMap(group => group.columns)
-    .map(column => gridColumnTrack(column))
+    .map(column => gridColumnTrack(column, widths))
     .join(' ');
 };
 
-const gridColumnTrack = (column: TableColumnInternal): string => {
-  const width = `${column.width()}px`;
+const gridColumnTrack = (column: TableColumnInternal, widths: ColumnWidths): string => {
+  const width = `${columnWidth(column, widths)}px`;
   const min = column.minWidth ? `${column.minWidth}px` : undefined;
   const max = column.maxWidth ? `${column.maxWidth}px` : undefined;
   if (min && max) {

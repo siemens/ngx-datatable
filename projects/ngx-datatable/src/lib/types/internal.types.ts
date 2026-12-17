@@ -1,4 +1,4 @@
-import { WritableSignal } from '@angular/core';
+import { Signal, WritableSignal } from '@angular/core';
 
 import { ValueGetter } from '../utils/column-prop-getters';
 import { Row, SortDirection, TreeStatus } from './public.types';
@@ -11,12 +11,11 @@ export interface PinnedColumns {
   columns: TableColumnInternal[];
 }
 
-export interface ColumnGroupWidth {
-  left: number;
-  center: number;
-  right: number;
-  total: number;
-}
+/** Current width of each column by `$$id`, as laid out by the column mode strategy. */
+export type ColumnWidths = ReadonlyMap<string, number>;
+
+/** Writable widths while a strategy lays out the columns. */
+export type MutableColumnWidths = Map<string, number>;
 
 export interface ColumnResizeEventInternal {
   column: TableColumnInternal;
@@ -69,7 +68,13 @@ export interface BaseTableColumnInternal<TRow extends Row = any> extends Omit<
 
   // Those properties are never null on the internal type:
   name: string;
-  width: WritableSignal<number>;
+  /** Configured width. The current width is owned by the column mode strategy. */
+  readonly width: number;
+  /**
+   * Current width as laid out by the column mode strategy. Copies of the column
+   * (e.g. in the summary row) share it.
+   */
+  readonly currentWidth: Signal<number>;
   /** Current position in the internal column order. */
   sortIndex: WritableSignal<number>;
   prop: TableColumnProp;

@@ -1,6 +1,6 @@
 import type { Signal } from '@angular/core';
 
-import { TableColumnInternal } from '../types/internal.types';
+import { ColumnWidths, TableColumnInternal } from '../types/internal.types';
 import { ColumnMode } from '../types/public.types';
 import { BaseColumnModeStrategy } from './base-column-mode-strategy';
 import { FlexColumnModeStrategy } from './flex-column-mode-strategy';
@@ -25,10 +25,21 @@ export interface ColumnResizeResult {
   newWidth: number;
 }
 
+/**
+ * Owns the layout of the columns. The widths are derived from the layout
+ * context and the resizing done by the user, the columns themselves are never
+ * mutated.
+ */
 export interface ColumnModeStrategy {
-  /** Updates the layout of the columns. No-op while the table has no width. */
-  recalculate(): void;
+  /** The current width of every column. */
+  readonly widths: Signal<ColumnWidths>;
   gridColumnTemplate(): string;
+  /**
+   * Lays out the current widths again without a just resized column, so the
+   * space is distributed across all columns. Flex mode keeps manually resized
+   * columns fixed.
+   */
+  relayout(): void;
   /** The user started resizing a column. */
   resizeStart(column: TableColumnInternal): void;
   /**
@@ -44,7 +55,7 @@ export interface ColumnModeStrategy {
 }
 
 export class StandardColumnModeStrategy extends BaseColumnModeStrategy {
-  protected layout(): void {}
+  protected override distribute(): void {}
 }
 
 export const columnModeStrategyFactories: Record<

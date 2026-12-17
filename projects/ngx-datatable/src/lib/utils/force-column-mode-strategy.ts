@@ -1,6 +1,4 @@
-import { untracked } from '@angular/core';
-
-import { TableColumnInternal } from '../types/internal.types';
+import { MutableColumnWidths, TableColumnInternal } from '../types/internal.types';
 import { BaseColumnModeStrategy } from './base-column-mode-strategy';
 
 export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
@@ -8,33 +6,16 @@ export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
    * Distributes available space among columns to the right of a resized column,
    * overflowing when necessary and respecting minimum and maximum widths.
    */
-  protected layout(resizedColumn?: TableColumnInternal): void {
-    const columns = this.context.columns();
+  protected override distribute(
+    columns: TableColumnInternal[],
+    widths: MutableColumnWidths,
+    resizedColumn?: TableColumnInternal
+  ): void {
     const width = this.context.width();
     const scrollbarH = this.context.scrollbarH();
     const defaultColumnWidth = this.context.defaultColumnWidth();
     const verticalScrollWidth = this.context.verticalScrollWidth();
-    // Width signals are both read and written by the distribution algorithm.
-    untracked(() =>
-      this.distribute(
-        columns,
-        width,
-        scrollbarH,
-        defaultColumnWidth,
-        verticalScrollWidth,
-        resizedColumn
-      )
-    );
-  }
 
-  private distribute(
-    columns: TableColumnInternal[],
-    width: number,
-    scrollbarH: boolean,
-    defaultColumnWidth: number,
-    verticalScrollWidth: number,
-    resizedColumn?: TableColumnInternal
-  ): void {
     // Only redistribute to the right of the column being resized; otherwise
     // (e.g. on a table width change) treat it as if no column was resized.
     const forceIdx = resizedColumn ? columns.indexOf(resizedColumn) : -1;
@@ -45,7 +26,7 @@ export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
 
     let additionWidthPerColumn: number;
     let exceedsWindow: boolean;
-    let contentWidth = this.getContentWidth(columns, defaultColumnWidth);
+    let contentWidth = this.getContentWidth(columns, widths, defaultColumnWidth);
     let remainingWidth = width - contentWidth;
     const initialRemainingWidth = remainingWidth;
     let bleed: boolean;
@@ -59,26 +40,28 @@ export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
       columnsProcessed = [];
 
       for (const column of columnsToResize) {
+        const currentWidth = widths.get(column.$$id)!;
+
         if (bleed) {
-          column.width.update(value => value || defaultColumnWidth);
+          widths.set(column.$$id, currentWidth || defaultColumnWidth);
         } else {
-          const newSize = (column.width() || defaultColumnWidth) + additionWidthPerColumn;
+          const newSize = (currentWidth || defaultColumnWidth) + additionWidthPerColumn;
 
           if (column.minWidth && newSize < column.minWidth) {
-            column.width.set(column.minWidth);
+            widths.set(column.$$id, column.minWidth);
             columnsProcessed.push(column);
           } else if (column.maxWidth && newSize > column.maxWidth) {
-            column.width.set(column.maxWidth);
+            widths.set(column.$$id, column.maxWidth);
             columnsProcessed.push(column);
           } else {
-            column.width.set(newSize);
+            widths.set(column.$$id, newSize);
           }
         }
 
-        column.width.update(value => Math.max(0, value));
+        widths.set(column.$$id, Math.max(0, widths.get(column.$$id)!));
       }
 
-      contentWidth = this.getContentWidth(columns, defaultColumnWidth);
+      contentWidth = this.getContentWidth(columns, widths, defaultColumnWidth);
       remainingWidth = width - contentWidth;
       this.removeProcessedColumns(columnsToResize, columnsProcessed);
       // Columns clamped to their min or max width leave a delta for the remaining ones.
@@ -95,11 +78,15 @@ export class ForceColumnModeStrategy extends BaseColumnModeStrategy {
     }
   }
 
-  private getContentWidth(columns: TableColumnInternal[], defaultColumnWidth: number): number {
+  private getContentWidth(
+    columns: TableColumnInternal[],
+    widths: MutableColumnWidths,
+    defaultColumnWidth: number
+  ): number {
     let contentWidth = 0;
 
     for (const column of columns) {
-      contentWidth += column.width() || defaultColumnWidth;
+      contentWidth += widths.get(column.$$id)! || defaultColumnWidth;
     }
 
     return contentWidth;

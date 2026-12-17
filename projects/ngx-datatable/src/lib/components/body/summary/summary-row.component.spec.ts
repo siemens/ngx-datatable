@@ -1,9 +1,9 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { Component, ComponentRef, TemplateRef, viewChild } from '@angular/core';
+import { Component, ComponentRef, signal, TemplateRef, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { provideDatatableConfigurationMock } from '../../../../testing/datatable-configuration.mock';
-import { TableColumnInternal } from '../../../types/internal.types';
+import { ColumnWidths, TableColumnInternal } from '../../../types/internal.types';
 import { Row } from '../../../types/public.types';
 import { toInternalColumn } from '../../../utils/column-helper';
 import { DataTableSummaryRowComponent } from './summary-row.component';
@@ -58,6 +58,24 @@ describe('DataTableSummaryRowComponent', () => {
       componentRef.setInput('rows', rows);
       expect(await harness.hasSummaryRow()).toBe(true);
     });
+  });
+
+  it('should pass the current column width to the summary cells', async () => {
+    const columnWidths = signal<ColumnWidths>(new Map());
+    columns = toInternalColumn(
+      [{ prop: 'col1', cellClass: ({ column }) => `w-${column.width}` }],
+      150,
+      columnWidths
+    );
+    componentRef.setInput('columns', columns);
+    columnWidths.set(new Map([[columns[0].$$id, 300]]));
+    await fixture.whenStable();
+    const cell: HTMLElement = fixture.nativeElement.querySelector('datatable-body-cell');
+    expect(cell.classList).toContain('w-300');
+
+    columnWidths.set(new Map([[columns[0].$$id, 400]]));
+    await fixture.whenStable();
+    expect(cell.classList).toContain('w-400');
   });
 
   describe('Computing', () => {

@@ -1,10 +1,11 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { ComponentRef } from '@angular/core';
+import { ComponentRef, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
 
 import { provideDatatableConfigurationMock } from '../../../testing/datatable-configuration.mock';
+import { ColumnWidths } from '../../types/internal.types';
 import { columnsByPinArr, gridColumnTemplate } from '../../utils/column';
 import { toInternalColumn } from '../../utils/column-helper';
 import { DataTableHeaderComponent } from './header.component';
@@ -15,10 +16,13 @@ describe('DataTableHeaderComponent', () => {
   let componentRef: ComponentRef<DataTableHeaderComponent>;
   let harness: HeaderHarness;
 
+  const widths = signal<ColumnWidths>(new Map());
+
   const applyMockGridTemplate = (): void => {
     fixture.nativeElement.style.width = 'max-content';
     fixture.nativeElement.style.gridTemplateColumns = gridColumnTemplate(
-      columnsByPinArr(componentRef.instance.columns())
+      columnsByPinArr(componentRef.instance.columns()),
+      widths()
     );
   };
 
@@ -100,7 +104,7 @@ describe('DataTableHeaderComponent', () => {
 
     componentRef.instance.resizing.subscribe(event => {
       const { column, newValue } = event;
-      column.width.set(newValue);
+      widths.update(current => new Map(current).set(column.$$id, newValue));
       componentRef.setInput('columns', [...componentRef.instance.columns()]);
       applyMockGridTemplate();
     });

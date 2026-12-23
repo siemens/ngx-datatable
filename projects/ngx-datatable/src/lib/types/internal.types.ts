@@ -11,6 +11,12 @@ export interface PinnedColumns {
   columns: TableColumnInternal[];
 }
 
+/** Size of a column track in the shared css-grid. */
+export interface ColumnTrackSize {
+  unit: 'px' | 'fr';
+  value: number;
+}
+
 /** Current width of each column by `$$id`, as laid out by the column mode strategy. */
 export type ColumnWidths = ReadonlyMap<string, number>;
 
@@ -69,7 +75,7 @@ export interface BaseTableColumnInternal<TRow extends Row = any> extends Omit<
   // Those properties are never null on the internal type:
   name: string;
   /** Configured width. The current width is owned by the column mode strategy. */
-  readonly width: number;
+  readonly width: Readonly<ColumnTrackSize>;
   /**
    * Current width as laid out by the column mode strategy. Copies of the column
    * (e.g. in the summary row) share it.

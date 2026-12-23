@@ -1,7 +1,13 @@
 import { linkedSignal, Signal, WritableSignal } from '@angular/core';
 
 import { ColumnWidths, MutableColumnWidths, TableColumnInternal } from '../types/internal.types';
-import { columnsByPinArr, columnWidth, columnWidthsEqual, gridColumnTemplate } from './column';
+import {
+  columnsByPinArr,
+  columnWidth,
+  columnWidthsEqual,
+  gridColumnTemplate,
+  initialColumnWidth
+} from './column';
 import type {
   ColumnLayoutContext,
   ColumnModeStrategy,
@@ -67,9 +73,10 @@ export abstract class BaseColumnModeStrategy implements ColumnModeStrategy {
     previous?: ColumnWidths,
     resizedColumn?: TableColumnInternal
   ): ColumnWidths {
+    const defaultColumnWidth = this.context.defaultColumnWidth();
     const initialWidths = columns.map((column): [string, number] => [
       column.$$id,
-      previous?.get(column.$$id) ?? column.width
+      previous?.get(column.$$id) ?? initialColumnWidth(column, defaultColumnWidth)
     ]);
     const widths: MutableColumnWidths = new Map(initialWidths);
     if (this.context.width()) {

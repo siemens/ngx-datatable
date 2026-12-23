@@ -42,7 +42,7 @@ export abstract class BaseColumnModeStrategy implements ColumnModeStrategy {
     return gridColumnTemplate(columnsByPinArr(this.context.columns()), this.widths());
   }
 
-  resizeStart(column: TableColumnInternal): void {
+  resizeStart(column: TableColumnInternal, _measureWidths?: () => ColumnWidths): void {
     this.drag = { column, width: columnWidth(column, this.layout()) };
   }
 
@@ -85,14 +85,16 @@ export abstract class BaseColumnModeStrategy implements ColumnModeStrategy {
     return widths;
   }
 
+  /** Applies the width and returns the width the column has after the layout. */
   private applyResize(column: TableColumnInternal, width: number): number {
     const limitedWidth = this.limitWidth(column, width);
     const widths = new Map(this.layout()).set(column.$$id, limitedWidth);
-    this.layout.set(this.compute(this.context.columns(), widths, column));
-    return limitedWidth;
+    const laidOut = this.compute(this.context.columns(), widths, column);
+    this.layout.set(laidOut);
+    return laidOut.get(column.$$id)!;
   }
 
-  private limitWidth({ minWidth, maxWidth }: TableColumnInternal, width: number): number {
+  protected limitWidth({ minWidth, maxWidth }: TableColumnInternal, width: number): number {
     if (minWidth && width <= minWidth) {
       return minWidth;
     }

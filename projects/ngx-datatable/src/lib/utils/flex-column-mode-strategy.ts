@@ -1,4 +1,5 @@
 import {
+  ColumnWidths,
   MutableColumnWidths,
   TableColumnGroup,
   TableColumnInternal
@@ -11,8 +12,8 @@ export class FlexColumnModeStrategy extends BaseColumnModeStrategy {
   /** Columns the user resized manually, they stop auto-resizing. */
   private readonly manuallyResized = new Set<string>();
 
-  override resizeStart(column: TableColumnInternal): void {
-    super.resizeStart(column);
+  override resizeStart(column: TableColumnInternal, measureWidths: () => ColumnWidths): void {
+    super.resizeStart(column, measureWidths);
 
     // Drop the ids of columns that were replaced since.
     const ids = new Set(this.context.columns().map(({ $$id }) => $$id));

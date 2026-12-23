@@ -11,6 +11,7 @@ import {
 import { emptyStringGetter } from './column-prop-getters';
 import { FlexColumnModeStrategy } from './flex-column-mode-strategy';
 import { ForceColumnModeStrategy } from './force-column-mode-strategy';
+import { GRID_RESIZE_MIN_TRACK_WIDTH, GridColumnModeStrategy } from './grid-column-mode-strategy';
 import { orderByComparator } from './sort';
 
 /** Creates a new layout context with writable signals, so tests can set its inputs. */
@@ -23,6 +24,9 @@ const createContext = () =>
     verticalScrollWidth: signal(0)
   }) satisfies ColumnLayoutContext;
 
+/** The strategies besides `grid` do not need the rendered widths. */
+const noMeasure = () => new Map<string, number>();
+
 type TestLayoutContext = ReturnType<typeof createContext>;
 
 const widthOf = (strategy: ColumnModeStrategy, column: TableColumnInternal) =>
@@ -34,18 +38,20 @@ describe('Column mode strategies', () => {
     expect(columnModeStrategyFactories.standard(ctx)).toBeInstanceOf(StandardColumnModeStrategy);
     expect(columnModeStrategyFactories.flex(ctx)).toBeInstanceOf(FlexColumnModeStrategy);
     expect(columnModeStrategyFactories.force(ctx)).toBeInstanceOf(ForceColumnModeStrategy);
+    expect(columnModeStrategyFactories.grid(ctx)).toBeInstanceOf(GridColumnModeStrategy);
     expect(columnModeStrategyFactories.flex(ctx)).not.toBe(columnModeStrategyFactories.flex(ctx));
   });
 
-  it('limits the resized width to the minimum and maximum width', () => {
-    for (const factory of Object.values(columnModeStrategyFactories)) {
+  it('limits the resized width to the minimum and maximum width, except in grid mode', () => {
+    const { grid: _grid, ...limitedFactories } = columnModeStrategyFactories;
+    for (const factory of Object.values(limitedFactories)) {
       const [column] = toInternalColumn([{ prop: 'id', minWidth: 50, maxWidth: 200 }]);
       const ctx = createContext();
       ctx.columns.set([column]);
       ctx.width.set(1000);
       const strategy = factory(ctx);
 
-      strategy.resizeStart(column);
+      strategy.resizeStart(column, noMeasure);
       strategy.resizing(column, 20);
       expect(widthOf(strategy, column)).toBe(50);
       strategy.resizing(column, 120);
@@ -91,6 +97,220 @@ describe('Column mode strategies', () => {
 
       expect(strategy.widths()).toBe(widths);
       expect(columns.map(c => widthOf(strategy, c))).toEqual([100, 250]);
+    });
+  });
+
+  describe('GridColumnModeStrategy', () => {
+    let ctx: TestLayoutContext;
+    let strategy: GridColumnModeStrategy;
+
+    const setup = (columns: TableColumnInternal[], width: number) => {
+      ctx.columns.set(columns);
+      ctx.width.set(width);
+    };
+    const template = () => strategy.gridColumnTemplate();
+    const widths = (columns: TableColumnInternal[]) => columns.map(c => widthOf(strategy, c));
+    /** Starts a resize with the widths the table measures on the rendered columns. */
+    const resizeStart = (columns: TableColumnInternal[], index: number, rendered: number[]) =>
+      strategy.resizeStart(
+        columns[index],
+        () => new Map(columns.map((column, i) => [column.$$id, rendered[i]]))
+      );
+
+    beforeEach(() => {
+      ctx = createContext();
+      strategy = new GridColumnModeStrategy(ctx);
+    });
+
+    it('lays out the configured tracks, enforcing minimum widths and ignoring maximum widths', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '1fr', minWidth: 150 },
+        { prop: 'name', width: '2fr', maxWidth: 200 },
+        { prop: 'email', width: '100px', minWidth: 120 },
+        { prop: 'age', width: 80 }
+      ]);
+      setup(columns, 600);
+
+      expect(template()).toBe('minmax(150px, 1fr) minmax(0px, 2fr) 120px 80px');
+      expect(widths(columns)).toEqual([150, 250, 120, 80]);
+    });
+
+    it('stores the rendered widths as fractional tracks when a column is resized', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '1fr' },
+        { prop: 'name', width: '2fr' }
+      ]);
+      setup(columns, 300);
+
+      resizeStart(columns, 0, [100, 200]);
+      strategy.resizing(columns[0], 120);
+
+      expect(template()).toBe('minmax(0px, 120fr) minmax(0px, 180fr)');
+      expect(widths(columns)).toEqual([120, 180]);
+    });
+
+    it('derives every resize step from the tracks before the resize', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '1fr' },
+        { prop: 'name', width: '1fr' },
+        { prop: 'email', width: '1fr', minWidth: 100 }
+      ]);
+      setup(columns, 600);
+
+      resizeStart(columns, 0, [200, 200, 200]);
+      strategy.resizing(columns[0], 450);
+      expect(template()).toBe('minmax(0px, 450fr) minmax(0px, 50fr) minmax(100px, 100fr)');
+      expect(strategy.resizeEnd(columns[0], 200)).toEqual({ oldWidth: 200, newWidth: 200 });
+      expect(template()).toBe('minmax(0px, 200fr) minmax(0px, 200fr) minmax(100px, 200fr)');
+
+      // The resize ended, so the tracks keep their proportions when the table resizes.
+      ctx.width.set(900);
+      expect(template()).toBe('minmax(0px, 200fr) minmax(0px, 200fr) minmax(100px, 200fr)');
+      expect(widths(columns)).toEqual([300, 300, 300]);
+    });
+
+    it('keeps a resized pixel column at its new width', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '100px' },
+        { prop: 'name', width: '1fr' }
+      ]);
+      setup(columns, 400);
+
+      resizeStart(columns, 0, [100, 300]);
+      strategy.resizing(columns[0], 160);
+
+      expect(template()).toBe('160px minmax(0px, 240fr)');
+    });
+
+    it('limits a resized fractional column so the other tracks keep their minimum width', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '1fr' },
+        { prop: 'name', width: '1fr', minWidth: 100 }
+      ]);
+      setup(columns, 400);
+
+      resizeStart(columns, 0, [200, 200]);
+      strategy.resizing(columns[0], 350);
+
+      expect(template()).toBe('minmax(0px, 300fr) minmax(100px, 100fr)');
+    });
+
+    it('keeps the requested width of the only fractional column', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '100px' },
+        { prop: 'name', width: '1fr' }
+      ]);
+      setup(columns, 400);
+
+      resizeStart(columns, 1, [100, 300]);
+      strategy.resizing(columns[1], 200);
+
+      // As the only fractional track, it still fills the remaining space.
+      expect(template()).toBe('100px minmax(0px, 200fr)');
+    });
+
+    it('keeps other fractional tracks at a fallback minimum so they can grow again', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '1fr' },
+        { prop: 'name', width: '1fr' },
+        { prop: 'email', width: '10fr' }
+      ]);
+      setup(columns, 400);
+
+      resizeStart(columns, 0, [33, 33, 334]);
+      strategy.resizing(columns[0], 450);
+
+      expect(widths(columns)).toEqual([
+        400 - 2 * GRID_RESIZE_MIN_TRACK_WIDTH,
+        GRID_RESIZE_MIN_TRACK_WIDTH,
+        GRID_RESIZE_MIN_TRACK_WIDTH
+      ]);
+    });
+
+    it('limits a resized pixel column to the space the fractional tracks can give up', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '100px' },
+        { prop: 'name', width: '1fr', minWidth: 50 }
+      ]);
+      setup(columns, 400);
+
+      resizeStart(columns, 0, [100, 300]);
+      strategy.resizing(columns[0], 700);
+
+      expect(template()).toBe('350px minmax(50px, 50fr)');
+    });
+
+    it('does not shrink or collapse columns when pixel tracks already overflow', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '500px' },
+        { prop: 'name', width: '100px' },
+        { prop: 'email', width: '1fr' },
+        { prop: 'age', width: '1fr' }
+      ]);
+      setup(columns, 400);
+
+      resizeStart(columns, 1, [500, 100, 0, 0]);
+      strategy.resizeEnd(columns[1], 120);
+
+      // Nothing can give up space, so the resized column keeps the width it started with.
+      expect(widths(columns)).toEqual([
+        500,
+        100,
+        GRID_RESIZE_MIN_TRACK_WIDTH,
+        GRID_RESIZE_MIN_TRACK_WIDTH
+      ]);
+    });
+
+    it('keeps a resized fractional column at a fallback minimum so it can grow again', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '1fr' },
+        { prop: 'name', width: '1fr' }
+      ]);
+      setup(columns, 400);
+
+      resizeStart(columns, 0, [200, 200]);
+      strategy.resizeEnd(columns[0], 0);
+
+      expect(widths(columns)).toEqual([
+        GRID_RESIZE_MIN_TRACK_WIDTH,
+        400 - GRID_RESIZE_MIN_TRACK_WIDTH
+      ]);
+    });
+
+    it('keeps the requested width of a resized pixel column without fractional tracks', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '100px' },
+        { prop: 'name', width: 100 }
+      ]);
+      setup(columns, 400);
+
+      resizeStart(columns, 0, [100, 100]);
+      strategy.resizing(columns[0], 500);
+
+      expect(template()).toBe('500px 100px');
+    });
+
+    it('scales fractions below one so they fill the available space', () => {
+      const columns = toInternalColumn([
+        { prop: 'id', width: '0.2fr' },
+        { prop: 'name', width: '0.3fr' }
+      ]);
+      setup(columns, 400);
+
+      expect(template()).toBe('minmax(0px, 0.4fr) minmax(0px, 0.6fr)');
+      expect(widths(columns)).toEqual([160, 240]);
+    });
+
+    it('starts from the configured tracks for replaced columns', () => {
+      const [column] = toInternalColumn([{ prop: 'id', width: '1fr' }]);
+      setup([column], 400);
+      resizeStart([column], 0, [400]);
+      strategy.resizeEnd(column, 100);
+
+      const [replaced] = toInternalColumn([{ prop: 'id', width: '1fr' }]);
+      ctx.columns.set([replaced]);
+
+      expect(template()).toBe('minmax(0px, 1fr)');
     });
   });
 
@@ -332,7 +552,7 @@ describe('Column mode strategies', () => {
 
         ctx.columns.set(cols);
         ctx.width.set(500);
-        strategy.resizeStart(cols[1]); // Column 2 manually resized, stops auto-resizing
+        strategy.resizeStart(cols[1], noMeasure); // Column 2 manually resized, stops auto-resizing
         strategy.resizing(cols[1], 200);
         expect(cols.map(c => widthOf(strategy, c))).toEqual([100, 200, 200]);
       });
@@ -344,7 +564,7 @@ describe('Column mode strategies', () => {
         ]);
         ctx.columns.set(cols);
         ctx.width.set(400);
-        strategy.resizeStart(cols[0]);
+        strategy.resizeStart(cols[0], noMeasure);
         strategy.resizing(cols[0], 100);
 
         const recreated = toInternalColumn([

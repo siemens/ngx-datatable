@@ -5,6 +5,7 @@ import { ColumnMode } from '../types/public.types';
 import { BaseColumnModeStrategy } from './base-column-mode-strategy';
 import { FlexColumnModeStrategy } from './flex-column-mode-strategy';
 import { ForceColumnModeStrategy } from './force-column-mode-strategy';
+import { GridColumnModeStrategy } from './grid-column-mode-strategy';
 
 /**
  * Provided once when a strategy is created. Every attribute is a signal, so
@@ -34,8 +35,11 @@ export interface ColumnModeStrategy {
   /** The current width of every column. */
   readonly widths: Signal<ColumnWidths>;
   gridColumnTemplate(): string;
-  /** The user started resizing a column. */
-  resizeStart(column: TableColumnInternal): void;
+  /**
+   * The user started resizing a column.
+   * @param measureWidths measures the rendered widths of the columns, which forces a layout.
+   */
+  resizeStart(column: TableColumnInternal, measureWidths: () => ColumnWidths): void;
   /**
    * Applies the width on every step while the user resizes a column and
    * updates the layout accordingly.
@@ -58,5 +62,6 @@ export const columnModeStrategyFactories: Record<
 > = {
   standard: context => new StandardColumnModeStrategy(context),
   flex: context => new FlexColumnModeStrategy(context),
-  force: context => new ForceColumnModeStrategy(context)
+  force: context => new ForceColumnModeStrategy(context),
+  grid: context => new GridColumnModeStrategy(context)
 };

@@ -60,6 +60,20 @@ describe('Column mode strategies', () => {
     }
   });
 
+  it('lays out fr widths with the default column width and ignores the unit of px widths', () => {
+    for (const factory of Object.values(columnModeStrategyFactories)) {
+      const columns = toInternalColumn([
+        { prop: 'a', width: '1fr', flexGrow: 1 },
+        { prop: 'b', width: '80px', flexGrow: 1 }
+      ]);
+      const ctx = createContext();
+      ctx.columns.set(columns);
+      const strategy = factory(ctx);
+
+      expect(columns.map(c => widthOf(strategy, c))).toEqual([150, 80]);
+    }
+  });
+
   describe('StandardColumnModeStrategy', () => {
     it('keeps the resized widths and does not notify on layout changes', () => {
       const ctx = createContext();
@@ -282,7 +296,7 @@ describe('Column mode strategies', () => {
             sortable: false,
             name: 'Column 1',
             canAutoResize: true,
-            width: 100,
+            width: { unit: 'px', value: 100 },
             currentWidth: signal(100),
             sortIndex: signal(0),
             flexGrow: 1
@@ -296,7 +310,7 @@ describe('Column mode strategies', () => {
             sortable: false,
             name: 'Column 2',
             canAutoResize: true,
-            width: 200,
+            width: { unit: 'px', value: 200 },
             currentWidth: signal(200),
             sortIndex: signal(1)
           },
@@ -309,7 +323,7 @@ describe('Column mode strategies', () => {
             sortable: false,
             name: 'Column 3',
             canAutoResize: true,
-            width: 100,
+            width: { unit: 'px', value: 100 },
             currentWidth: signal(100),
             sortIndex: signal(2),
             flexGrow: 2

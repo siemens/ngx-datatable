@@ -42,7 +42,7 @@ describe('DataTableHeaderCellComponent', () => {
       prop: 'test',
       resizeable: true,
       sortable: true,
-      width: 0,
+      width: { unit: 'px', value: 0 },
       currentWidth: signal(0)
     });
     fixture.componentRef.setInput('sortType', 'single');
@@ -74,7 +74,7 @@ describe('DataTableHeaderCellComponent', () => {
         prop: 'test',
         resizeable: true,
         sortable: true,
-        width: 0,
+        width: { unit: 'px', value: 0 },
         currentWidth: expect.any(Function)
       } as TableColumnInternal<any>
     });
@@ -100,7 +100,7 @@ describe('DataTableHeaderCellComponent', () => {
     fixture.componentRef.setInput('column', {
       name: 'test',
       headerCheckboxable: true,
-      width: 0,
+      width: { unit: 'px', value: 0 },
       currentWidth: signal(0)
     });
     vi.spyOn(component.select, 'emit');
@@ -129,7 +129,7 @@ describe('DataTableHeaderCellComponent', () => {
     fixture.componentRef.setInput('column', {
       name: 'test',
       sortable: false,
-      width: 0,
+      width: { unit: 'px', value: 0 },
       currentWidth: signal(0)
     });
     await fixture.whenStable();

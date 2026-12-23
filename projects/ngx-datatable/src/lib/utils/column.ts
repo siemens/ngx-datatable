@@ -50,10 +50,22 @@ export const columnWidthsEqual = (a: ColumnWidths, b: ColumnWidths): boolean =>
   a.size === b.size && Array.from(a).every(([column, width]) => b.get(column) === width);
 
 /**
- * Returns the current width of a column, falling back to its configured width.
+ * Returns the width in pixels of a column before it is laid out. Only `px` widths
+ * are used, other units fall back to the default column width.
  */
-export const columnWidth = (column: TableColumnInternal, widths: ColumnWidths): number =>
-  widths.get(column.$$id) ?? column.width;
+export const initialColumnWidth = (
+  { width }: TableColumnInternal,
+  defaultColumnWidth: number
+): number => (width.unit === 'px' ? width.value : defaultColumnWidth);
+
+/**
+ * Returns the current width of a column, falling back to its initial width.
+ */
+export const columnWidth = (
+  column: TableColumnInternal,
+  widths: ColumnWidths,
+  defaultColumnWidth = 150
+): number => widths.get(column.$$id) ?? initialColumnWidth(column, defaultColumnWidth);
 
 /**
  * Builds the `grid-template-columns` value for the combined css-grid.

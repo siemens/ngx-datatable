@@ -1,6 +1,6 @@
 import { computed, Signal, signal } from '@angular/core';
 
-import { ColumnWidths, TableColumnInternal } from '../types/internal.types';
+import { ColumnTrackSize, ColumnWidths, TableColumnInternal } from '../types/internal.types';
 import { Row } from '../types/public.types';
 import { TableColumn } from '../types/table-column.type';
 import { camelCase, deCamelCase } from './camel-case';
@@ -28,7 +28,10 @@ export const toInternalColumn = <T extends Row>(
     hasTreeColumn = hasTreeColumn || isTreeColumn;
     // TODO: add check if prop or name is provided if sorting is enabled.
     const $$id = id();
-    const width = column.width ?? defaultColumnWidth;
+    const width: ColumnTrackSize = parseColumnWidth(column.width) ?? {
+      unit: 'px',
+      value: defaultColumnWidth
+    };
 
     return {
       ...column,
@@ -43,7 +46,9 @@ export const toInternalColumn = <T extends Row>(
       draggable: column.draggable ?? true,
       canAutoResize: column.canAutoResize ?? true,
       width,
-      currentWidth: computed(() => widths().get($$id) ?? width),
+      currentWidth: computed(
+        () => widths().get($$id) ?? (width.unit === 'px' ? width.value : defaultColumnWidth)
+      ),
       sortIndex: signal(index),
       isTreeColumn,
       // in case of the directive, those are getters, so call them explicitly.
@@ -56,6 +61,26 @@ export const toInternalColumn = <T extends Row>(
       treeToggleTemplate: column.treeToggleTemplate
     } as TableColumnInternal; // TS cannot cast here
   });
+};
+
+const columnWidthPattern = /^\s*(\d+(?:\.\d*)?|\.\d+)(px|fr)\s*$/;
+
+/**
+ * Parses a column width into a CSS grid track size. Numbers are pixel sizes,
+ * strings must be a non-negative `px` or `fr` size. Returns `undefined` otherwise.
+ */
+export const parseColumnWidth = (width: unknown): ColumnTrackSize | undefined => {
+  if (typeof width === 'number') {
+    return Number.isFinite(width) && width >= 0 ? { unit: 'px', value: width } : undefined;
+  }
+
+  const match = typeof width === 'string' ? columnWidthPattern.exec(width) : null;
+  if (!match) {
+    return undefined;
+  }
+  const value = Number(match[1]);
+
+  return Number.isFinite(value) ? { unit: match[2] as ColumnTrackSize['unit'], value } : undefined;
 };
 
 export const toPublicColumn = (column: TableColumnInternal): TableColumn => {

@@ -29,6 +29,7 @@ import {
 } from '../ngx-datatable.config';
 import {
   ColumnResizeEventInternal,
+  ColumnResizeStartEventInternal,
   ReorderEventInternal,
   TableColumnInternal
 } from '../types/internal.types';
@@ -203,8 +204,12 @@ export class DatatableComponent<TRow extends Row = any>
   );
 
   /**
-   * Column width distribution mode. `standard` uses configured widths, `flex`
-   * uses the flex-grow algorithm, and `force` distributes space proportionally.
+   * Column width distribution mode:
+   *
+   * - [`standard`](https://siemens.github.io/ngx-datatable/introduction/column-modes/#standard): uses the configured widths.
+   * - [`flex`](https://siemens.github.io/ngx-datatable/introduction/column-modes/#flex): distributes the space using the flex-grow algorithm.
+   * - [`force`](https://siemens.github.io/ngx-datatable/introduction/column-modes/#force): distributes the space proportionally.
+   * - [`grid`](https://siemens.github.io/ngx-datatable/introduction/column-modes/#grid): supports pixel and fractional CSS grid column sizes.
    */
   readonly columnMode = input<ColumnMode | keyof typeof ColumnMode>('standard');
 
@@ -918,8 +923,8 @@ export class DatatableComponent<TRow extends Row = any>
   /**
    * The header triggered a column resize start event.
    */
-  protected onColumnResizeStart(column: TableColumnInternal): void {
-    this.columnStrategy().resizeStart(column);
+  protected onColumnResizeStart({ column, measureWidths }: ColumnResizeStartEventInternal): void {
+    this.columnStrategy().resizeStart(column, measureWidths);
   }
 
   /**

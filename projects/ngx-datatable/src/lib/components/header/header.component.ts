@@ -14,6 +14,7 @@ import {
 import { DragEvent } from '../../directives/datatable-draggable.directive';
 import {
   ColumnResizeEventInternal,
+  ColumnResizeStartEventInternal,
   InnerSortEvent,
   ReorderEventInternal,
   SortableTableColumnInternal,
@@ -60,7 +61,7 @@ import { DataTableHeaderCellComponent } from './header-cell.component';
                 (dragStart)="onDragStart($event)"
                 (dragMove)="onDragMove($event)"
                 (dragEnd)="onDragEnd($event)"
-                (resizeStart)="resizeStart.emit($event)"
+                (resizeStart)="onColumnResizeStart($event)"
                 (resize)="onColumnResized($event)"
                 (resizing)="onColumnResizing($event)"
                 (sort)="onSort($event)"
@@ -100,7 +101,7 @@ export class DataTableHeaderComponent {
 
   readonly sort = output<SortEvent>();
   readonly reorder = output<ReorderEventInternal>();
-  readonly resizeStart = output<TableColumnInternal>();
+  readonly resizeStart = output<ColumnResizeStartEventInternal>();
   readonly resize = output<ColumnResizeEventInternal>();
   readonly resizing = output<ColumnResizeEventInternal>();
   readonly select = output<void>();
@@ -120,6 +121,22 @@ export class DataTableHeaderComponent {
   private dragTargetIndex?: number;
   readonly targetColumn = signal<TableColumnInternal | undefined>(undefined);
   readonly targetMarkerContext = signal<{ class: string } | undefined>(undefined);
+
+  onColumnResizeStart(column: TableColumnInternal): void {
+    this.resizeStart.emit({
+      column,
+      measureWidths: () => {
+        const widths = new Map<string, number>();
+        this.headerCells().forEach(({ nativeElement }: ElementRef<HTMLElement>, index) => {
+          widths.set(
+            this.renderedColumns()[index].$$id,
+            nativeElement.getBoundingClientRect().width
+          );
+        });
+        return widths;
+      }
+    });
+  }
 
   onColumnResized({ width, column }: { width: number; column: TableColumnInternal }): void {
     this.resize.emit({ column, newValue: width });

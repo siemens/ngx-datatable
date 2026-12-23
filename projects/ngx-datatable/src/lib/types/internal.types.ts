@@ -23,6 +23,12 @@ export type ColumnWidths = ReadonlyMap<string, number>;
 /** Writable widths while a strategy lays out the columns. */
 export type MutableColumnWidths = Map<string, number>;
 
+export interface ColumnResizeStartEventInternal {
+  column: TableColumnInternal;
+  /** Measures the rendered width of every column. Only call it if the real sizes are needed. */
+  measureWidths: () => ColumnWidths;
+}
+
 export interface ColumnResizeEventInternal {
   column: TableColumnInternal;
   newValue: number;

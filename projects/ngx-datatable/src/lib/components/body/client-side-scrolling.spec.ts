@@ -1,10 +1,11 @@
-import { inputBinding, signal, WritableSignal } from '@angular/core';
+import { Component, inputBinding, signal, viewChild, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
 import { TableColumn } from '../../types/table-column.type';
 import { DatatableComponent } from '../datatable.component';
 import { DataTableBodyComponent } from './body.component';
+import { DatatableSummaryRowDirective } from './summary/summary-row.directive';
 
 interface TreeRow {
   id: number;
@@ -339,6 +340,102 @@ describe('Client-side Scrolling – DatatableComponent.scrollToRow', () => {
 
       // Tree order after expansion: Row 1, Child 0..29, Row 2..5 → target index = 30.
       await vi.waitFor(() => expect(bodyEl.scrollTop).toBeCloseTo(expectedOffset(30)));
+    });
+  });
+});
+
+describe('Client-side Scrolling – top summary row', () => {
+  const SUMMARY_HEIGHT = 100;
+  const ROW_COUNT = 100;
+  const PIXEL_PRECISION = 0;
+
+  @Component({
+    imports: [DatatableComponent, DatatableSummaryRowDirective],
+    template: `
+      <ngx-datatable
+        style="height: 350px"
+        summaryPosition="top"
+        [rows]="rows"
+        [columns]="columns"
+        [headerHeight]="50"
+        [rowHeight]="rowHeight"
+        [scrollbarV]="true"
+        [virtualization]="true"
+        [hideFooter]="true"
+        [summaryRow]="!customSummary()"
+        [summaryHeight]="summaryHeight"
+      >
+        @if (customSummary()) {
+          <ng-template ngx-datatable-summary-row>Summary</ng-template>
+        }
+      </ngx-datatable>
+    `
+  })
+  class TopSummaryTestComponent {
+    readonly datatable = viewChild.required(DatatableComponent);
+    readonly customSummary = signal(false);
+    readonly rows = Array.from({ length: ROW_COUNT }, (_, i) => ({ id: i }));
+    readonly columns: TableColumn[] = [{ name: 'ID', prop: 'id' }];
+    readonly rowHeight = ROW_HEIGHT;
+    readonly summaryHeight = SUMMARY_HEIGHT;
+  }
+
+  let fixture: ComponentFixture<TopSummaryTestComponent>;
+  let gridEl: HTMLElement;
+  let body: DataTableBodyComponent;
+
+  const scrollTo = async (scrollTop: number): Promise<void> => {
+    gridEl.scrollTop = scrollTop;
+    gridEl.dispatchEvent(new Event('scroll'));
+    await fixture.whenStable();
+  };
+
+  describe.each([
+    // A regular summary scrolls out of the view, a custom one is sticky.
+    { customSummary: false, scrolledHeight: SUMMARY_HEIGHT, stickyHeight: 0 },
+    { customSummary: true, scrolledHeight: 0, stickyHeight: SUMMARY_HEIGHT }
+  ])('customSummary: $customSummary', ({ customSummary, scrolledHeight, stickyHeight }) => {
+    beforeEach(async () => {
+      fixture = TestBed.createComponent(TopSummaryTestComponent);
+      fixture.componentInstance.customSummary.set(customSummary);
+      await fixture.whenStable();
+      gridEl = fixture.debugElement.query(By.css('[role="table"]')).nativeElement;
+      body = fixture.debugElement.query(By.directive(DataTableBodyComponent)).componentInstance;
+      await expect.poll(() => body.bodyHeight()).toBeGreaterThan(200);
+      await fixture.whenStable();
+    });
+
+    it('should include the summary in the scroll height', async () => {
+      expect(body.scrollHeight()).toBe(SUMMARY_HEIGHT + ROW_COUNT * ROW_HEIGHT);
+
+      const scrollHeight = gridEl.scrollHeight;
+      await scrollTo(scrollHeight);
+      expect(gridEl.scrollHeight).toBe(scrollHeight);
+      expect(body.indexes().last).toBe(ROW_COUNT);
+    });
+
+    it('should render all rows which are visible below the summary', async () => {
+      await scrollTo(200);
+
+      expect(body.indexes().first).toBe(Math.floor((200 - scrolledHeight) / ROW_HEIGHT));
+    });
+
+    it('should scroll a row right below the header or sticky summary', () => {
+      const { datatable, rows } = fixture.componentInstance;
+      datatable().scrollToRow(rows[20]);
+
+      expect(gridEl.scrollTop).toBeCloseTo(scrolledHeight + expectedOffset(20), PIXEL_PRECISION);
+    });
+
+    it('should scroll a row to the end of the viewport', () => {
+      const { datatable, rows } = fixture.componentInstance;
+      datatable().scrollToRow(rows[20], { block: 'end' });
+
+      const viewportHeight = (body.bodyHeight() as number) - stickyHeight;
+      expect(gridEl.scrollTop).toBeCloseTo(
+        scrolledHeight + expectedOffset(21) - viewportHeight,
+        PIXEL_PRECISION
+      );
     });
   });
 });

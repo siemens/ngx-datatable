@@ -8,7 +8,6 @@ import {
   contentChild,
   contentChildren,
   DoCheck,
-  effect,
   ElementRef,
   inject,
   input,
@@ -55,7 +54,7 @@ import {
 } from '../types/public.types';
 import { TableColumn } from '../types/table-column.type';
 import { ArrayDiffer } from '../utils/array-differ';
-import { columnGroupWidths, columnsByPin } from '../utils/column';
+import { columnTotalWidth } from '../utils/column';
 import { toInternalColumn, toPublicColumn } from '../utils/column-helper';
 import { ColumnLayoutContext, columnModeStrategyFactories } from '../utils/column-mode-strategy';
 import { numberOrUndefinedAttribute } from '../utils/number-or-undefined-attribute';
@@ -113,7 +112,7 @@ import { DatatableRowDetailDirective } from './row-detail/row-detail.directive';
     '[class.single-selection]': 'selectionType() === "single"',
     '[class.multi-selection]': 'selectionType() === "multi"',
     '[class.multi-click-selection]': 'selectionType() === "multiClick"',
-    '[class.horizontal-overflow]': 'tableWidth() < totalColumnGroupWidths()'
+    '[class.horizontal-overflow]': 'tableWidth() < totalColumnWidth()'
   }
 })
 export class DatatableComponent<TRow extends Row = any>
@@ -212,6 +211,8 @@ export class DatatableComponent<TRow extends Row = any>
   private readonly columnStrategy = computed(() =>
     columnModeStrategyFactories[this.columnMode()](this.columnLayoutContext)
   );
+
+  private readonly columnWidths = computed(() => this.columnStrategy().widths());
 
   /**
    * The header height in pixels, or `'auto'` to use its natural height.
@@ -678,7 +679,8 @@ export class DatatableComponent<TRow extends Row = any>
       this.columnTemplates().length
         ? this.columnTemplates().map(c => c.column())
         : (this.columns() ?? []),
-      this._defaultColumnWidth
+      this._defaultColumnWidth,
+      this.columnWidths
     )
   );
 
@@ -696,10 +698,9 @@ export class DatatableComponent<TRow extends Row = any>
    */
   readonly _gridTemplateColumns = computed(() => this.columnStrategy().gridColumnTemplate());
 
-  protected readonly totalColumnGroupWidths = computed(() => {
-    const colsByPin = columnsByPin(this._internalColumns());
-    return columnGroupWidths(colsByPin, this._internalColumns()).total;
-  });
+  protected readonly totalColumnWidth = computed(() =>
+    Math.floor(columnTotalWidth(this._internalColumns()))
+  );
 
   _defaultColumnWidth = this.globalConfiguration.defaultColumnWidth ?? 150;
 
@@ -726,8 +727,6 @@ export class DatatableComponent<TRow extends Row = any>
   private heightResizeDebounce?: ReturnType<typeof setTimeout>;
 
   constructor() {
-    effect(() => this.recalculateColumns());
-
     afterNextRender(() => {
       const scrollContainer = this._scrollContainerElement().nativeElement;
 
@@ -838,14 +837,6 @@ export class DatatableComponent<TRow extends Row = any>
 
     // convert map back to a simple array of objects
     return Array.from(map, x => addGroup(x[0], x[1]));
-  }
-
-  /**
-   * Recalculates the column widths based on column width
-   * distribution mode and scrollbar offsets.
-   */
-  private recalculateColumns(): void {
-    this.columnStrategy().recalculate();
   }
 
   /**

@@ -1,5 +1,7 @@
-import { TableColumnInternal } from '../types/internal.types';
-import { columnsByPinArr, gridColumnTemplate } from './column';
+import { linkedSignal, Signal, WritableSignal } from '@angular/core';
+
+import { ColumnWidths, MutableColumnWidths, TableColumnInternal } from '../types/internal.types';
+import { columnsByPinArr, columnWidth, columnWidthsEqual, gridColumnTemplate } from './column';
 import type {
   ColumnLayoutContext,
   ColumnModeStrategy,
@@ -8,32 +10,34 @@ import type {
 
 /**
  * Base for the strategies: tracks the width of a column from the start of a
- * resize, applies the user resized width within the `minWidth` and `maxWidth`
- * limits of the column and updates the layout afterwards.
+ * resize and applies the user resized width within the `minWidth` and
+ * `maxWidth` limits of the column.
+ *
+ * The widths start from the configured column widths and are laid out again
+ * whenever a signal of the layout context read by the strategy changes,
+ * keeping what the user resized.
  */
 export abstract class BaseColumnModeStrategy implements ColumnModeStrategy {
+  private readonly layout: WritableSignal<ColumnWidths>;
+  readonly widths: Signal<ColumnWidths>;
   private drag?: { column: TableColumnInternal; width: number };
 
-  constructor(protected readonly context: ColumnLayoutContext) {}
-
-  gridColumnTemplate(): string {
-    return gridColumnTemplate(columnsByPinArr(this.context.columns()));
+  constructor(protected readonly context: ColumnLayoutContext) {
+    this.layout = linkedSignal({
+      source: context.columns,
+      // Signals of the context read while computing are tracked as well.
+      computation: (columns, previous) => this.compute(columns, previous?.value),
+      equal: columnWidthsEqual
+    });
+    this.widths = this.layout.asReadonly();
   }
 
-  /**
-   * Applies the strategy specific layout. Only called while the table has a width.
-   * @param resizedColumn the column the user just resized, if any.
-   */
-  protected abstract layout(resizedColumn?: TableColumnInternal): void;
-
-  recalculate(resizedColumn?: TableColumnInternal): void {
-    if (this.context.width()) {
-      this.layout(resizedColumn);
-    }
+  gridColumnTemplate(): string {
+    return gridColumnTemplate(columnsByPinArr(this.context.columns()), this.widths());
   }
 
   resizeStart(column: TableColumnInternal): void {
-    this.drag = { column, width: column.width() };
+    this.drag = { column, width: columnWidth(column, this.layout()) };
   }
 
   resizing(column: TableColumnInternal, width: number): void {
@@ -41,15 +45,43 @@ export abstract class BaseColumnModeStrategy implements ColumnModeStrategy {
   }
 
   resizeEnd(column: TableColumnInternal, width: number): ColumnResizeResult {
-    const oldWidth = this.drag?.column === column ? this.drag.width : column.width();
+    const oldWidth =
+      this.drag?.column === column ? this.drag.width : columnWidth(column, this.layout());
     this.drag = undefined;
     return { oldWidth, newWidth: this.applyResize(column, width) };
   }
 
+  /**
+   * Adjusts the widths in place for the strategy specific layout. Only called
+   * while the table has a width.
+   * @param resizedColumn the column the user just resized, if any.
+   */
+  protected abstract distribute(
+    columns: TableColumnInternal[],
+    widths: MutableColumnWidths,
+    resizedColumn?: TableColumnInternal
+  ): void;
+
+  private compute(
+    columns: TableColumnInternal[],
+    previous?: ColumnWidths,
+    resizedColumn?: TableColumnInternal
+  ): ColumnWidths {
+    const initialWidths = columns.map((column): [string, number] => [
+      column.$$id,
+      previous?.get(column.$$id) ?? column.width
+    ]);
+    const widths: MutableColumnWidths = new Map(initialWidths);
+    if (this.context.width()) {
+      this.distribute(columns, widths, resizedColumn);
+    }
+    return widths;
+  }
+
   private applyResize(column: TableColumnInternal, width: number): number {
     const limitedWidth = this.limitWidth(column, width);
-    column.width.set(limitedWidth);
-    this.recalculate(column);
+    const widths = new Map(this.layout()).set(column.$$id, limitedWidth);
+    this.layout.set(this.compute(this.context.columns(), widths, column));
     return limitedWidth;
   }
 

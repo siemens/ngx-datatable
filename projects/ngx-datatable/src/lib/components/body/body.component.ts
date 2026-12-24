@@ -321,6 +321,32 @@ export class DataTableBodyComponent<TRow extends Row = any> implements OnInit {
   protected readonly allColumnsColspan = computed(() => Math.max(1, this.columns().length));
 
   /**
+   * Height which a top summary row occupies in front of the first row.
+   */
+  private readonly topSummaryHeight = computed(() =>
+    (this.summaryRow() || this.summaryRowTemplate()) && this.summaryPosition() === 'top'
+      ? this.summaryHeight()
+      : 0
+  );
+
+  /**
+   * Distance between the scroll position and the position within the rows.
+   * A regular top summary scrolls out of the view before the first row does.
+   * A custom summary is sticky, so the first visible row always starts right below it.
+   */
+  private readonly rowsScrollOffset = computed(() =>
+    this.summaryRowTemplate() ? 0 : this.topSummaryHeight()
+  );
+
+  /**
+   * Height of the body which is not permanently covered by a sticky top summary.
+   */
+  private readonly rowsViewportHeight = computed(() => {
+    const height = parseFloat(this._bodyHeight());
+    return this.summaryRowTemplate() ? height - this.topSummaryHeight() : height;
+  });
+
+  /**
    * Property that would calculate the height of scroll bar
    * based on the row heights cache for virtual scroll and virtualization. Other scenarios
    * calculate scroll height automatically (as height will be undefined).
@@ -332,7 +358,7 @@ export class DataTableBodyComponent<TRow extends Row = any> implements OnInit {
       this.virtualization() &&
       this.controller.rowCount()
     ) {
-      return this.rowHeightsCache().query(this.controller.rowCount() - 1);
+      return this.topSummaryHeight() + this.rowHeightsCache().query(this.controller.rowCount() - 1);
     }
     // avoid TS7030: Not all code paths return a value.
     return undefined;
@@ -471,7 +497,7 @@ export class DataTableBodyComponent<TRow extends Row = any> implements OnInit {
     if (this.scrollbarV() && virtualization && offset) {
       // First get the row Index that we need to move to.
       const rowIndex = this.controller.pageSize() * offset;
-      offset = this.rowHeightsCache().query(rowIndex - 1);
+      offset = this.rowsScrollOffset() + this.rowHeightsCache().query(rowIndex - 1);
     } else if (this.scrollbarV() && !virtualization) {
       offset = 0;
     }
@@ -571,11 +597,10 @@ export class DataTableBodyComponent<TRow extends Row = any> implements OnInit {
       }
 
       const cache = this.rowHeightsCache();
-      const rowTop = cache.query(index - 1);
-      const rowBottom = cache.query(index);
+      const rowTop = this.rowsScrollOffset() + cache.query(index - 1);
+      const rowBottom = this.rowsScrollOffset() + cache.query(index);
       const rowHeight = rowBottom - rowTop;
-      // virtualization always provides a numeric bodyHeight
-      const viewportHeight = this.bodyHeight() as number;
+      const viewportHeight = this.rowsViewportHeight();
       const currentScrollTop = scroller.scrollTop;
       const block = options?.block ?? 'start';
 
@@ -658,10 +683,11 @@ export class DataTableBodyComponent<TRow extends Row = any> implements OnInit {
         // Calculation of the first and last indexes will be based on where the
         // scrollY position would be at.  The last index would be the one
         // that shows up inside the view port the last.
-        const height = parseInt(this._bodyHeight(), 10);
-        first = this.rowHeightsCache().getRowIndex(this.offsetY());
+        const rowsTop = this.offsetY() - this.rowsScrollOffset();
+        const rowsBottom = rowsTop + this.rowsViewportHeight();
+        first = this.rowHeightsCache().getRowIndex(Math.max(0, rowsTop));
         last = Math.min(
-          this.rowHeightsCache().getRowIndex(height + this.offsetY()) + 1,
+          this.rowHeightsCache().getRowIndex(Math.max(0, rowsBottom)) + 1,
           this.controller.rowCount()
         );
       }

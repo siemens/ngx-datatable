@@ -1069,3 +1069,44 @@ const toggleTreeRow = (row: number, fixture: ComponentFixture<unknown>) => {
   const treeButton = bodyRow.query(By.css('.datatable-tree-button'));
   treeButton.triggerEventHandler('click', null);
 };
+
+describe('DatatableComponent auto heights', () => {
+  it('should clear the fixed header height when switching to auto', async () => {
+    const table = TestBed.createComponent(DatatableComponent);
+    table.componentRef.setInput('columns', [{ prop: 'name' }]);
+    table.componentRef.setInput('headerHeight', 72);
+    await table.whenStable();
+
+    const header: HTMLElement = table.nativeElement.querySelector('datatable-header');
+    expect(header.style.height).toBe('72px');
+
+    table.componentRef.setInput('headerHeight', 'auto');
+    await table.whenStable();
+    expect(header.style.height).toBe('');
+
+    table.componentRef.setInput('headerHeight', 40);
+    await table.whenStable();
+    expect(header.style.height).toBe('40px');
+  });
+
+  it('should clear fixed row heights when switching to auto', async () => {
+    const table = TestBed.createComponent(DatatableComponent);
+    table.componentRef.setInput('columns', [{ prop: 'name' }]);
+    table.componentRef.setInput('rows', [{ name: 'First' }, { name: 'Second' }]);
+    table.componentRef.setInput('rowHeight', 72);
+    await table.whenStable();
+
+    const rows: NodeListOf<HTMLElement> =
+      table.nativeElement.querySelectorAll('datatable-body-row');
+    expect(rows.length).toBe(2);
+    expect(Array.from(rows, row => row.style.height)).toEqual(['72px', '72px']);
+
+    table.componentRef.setInput('rowHeight', 'auto');
+    await table.whenStable();
+    expect(Array.from(rows, row => row.style.height)).toEqual(['', '']);
+
+    table.componentRef.setInput('rowHeight', 40);
+    await table.whenStable();
+    expect(Array.from(rows, row => row.style.height)).toEqual(['40px', '40px']);
+  });
+});

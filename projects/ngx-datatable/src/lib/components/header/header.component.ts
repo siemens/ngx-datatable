@@ -76,7 +76,8 @@ import { DataTableHeaderCellComponent } from './header-cell.component';
   styleUrl: './header.component.scss',
   host: {
     class: 'datatable-header',
-    '[style.height.px]': 'configuration().headerHeight'
+    '[style.height.px]':
+      'configuration().headerHeight === "auto" ? null : configuration().headerHeight'
   }
 })
 export class DataTableHeaderComponent {

@@ -65,7 +65,7 @@ import { DataTableBodyCellComponent } from './body-cell.component';
     '[class.datatable-row-odd]': 'innerRowIndex() % 2 !== 0',
     '[class.datatable-row-even]': 'innerRowIndex() % 2 === 0',
     '[class.row-disabled]': 'disabled()',
-    '[style.height.px]': 'rowHeight()'
+    '[style.height.px]': 'typeof rowHeight() === "number" ? rowHeight() : null'
   }
 })
 export class DataTableBodyRowComponent<TRow extends Row = any> implements DoCheck {

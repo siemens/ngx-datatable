@@ -1,6 +1,6 @@
-import { signal } from '@angular/core';
+import { computed, Signal, signal } from '@angular/core';
 
-import { TableColumnInternal } from '../types/internal.types';
+import { ColumnWidths, TableColumnInternal } from '../types/internal.types';
 import { Row } from '../types/public.types';
 import { TableColumn } from '../types/table-column.type';
 import { camelCase, deCamelCase } from './camel-case';
@@ -8,9 +8,14 @@ import { getterForProp } from './column-prop-getters';
 import { id } from './id';
 import { orderByComparator } from './sort';
 
+/**
+ * @param widths the current widths laid out by the column mode strategy, the
+ * configured widths are used for columns without one.
+ */
 export const toInternalColumn = <T extends Row>(
   columns: TableColumn<T>[],
-  defaultColumnWidth = 150
+  defaultColumnWidth = 150,
+  widths: Signal<ColumnWidths> = signal(new Map())
 ): TableColumnInternal<T>[] => {
   let hasTreeColumn = false;
   // TS fails to infer the type here.
@@ -22,10 +27,12 @@ export const toInternalColumn = <T extends Row>(
     const isTreeColumn = !!column.isTreeColumn && !hasTreeColumn;
     hasTreeColumn = hasTreeColumn || isTreeColumn;
     // TODO: add check if prop or name is provided if sorting is enabled.
+    const $$id = id();
+    const width = column.width ?? defaultColumnWidth;
 
     return {
       ...column,
-      $$id: id(),
+      $$id,
       $$originalColumn: column,
       $$valueGetter: getterForProp(prop),
       prop,
@@ -35,7 +42,8 @@ export const toInternalColumn = <T extends Row>(
       comparator: column.comparator ?? orderByComparator,
       draggable: column.draggable ?? true,
       canAutoResize: column.canAutoResize ?? true,
-      width: signal(column.width ?? defaultColumnWidth),
+      width,
+      currentWidth: computed(() => widths().get($$id) ?? width),
       sortIndex: signal(index),
       isTreeColumn,
       // in case of the directive, those are getters, so call them explicitly.
@@ -59,7 +67,7 @@ export const toPublicColumn = (column: TableColumnInternal): TableColumn => {
     flexGrow: column.flexGrow,
     minWidth: column.minWidth,
     maxWidth: column.maxWidth,
-    width: column.width(),
+    width: column.currentWidth(),
     resizeable: column.resizeable,
     comparator: column.comparator,
     pipe: column.pipe,

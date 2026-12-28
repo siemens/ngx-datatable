@@ -42,7 +42,8 @@ describe('DataTableHeaderCellComponent', () => {
       prop: 'test',
       resizeable: true,
       sortable: true,
-      width: signal(0)
+      width: 0,
+      currentWidth: signal(0)
     });
     fixture.componentRef.setInput('sortType', 'single');
     fixture.componentInstance.sort.subscribe(sort => {
@@ -73,7 +74,8 @@ describe('DataTableHeaderCellComponent', () => {
         prop: 'test',
         resizeable: true,
         sortable: true,
-        width: expect.any(Function)
+        width: 0,
+        currentWidth: expect.any(Function)
       } as TableColumnInternal<any>
     });
   });
@@ -98,7 +100,8 @@ describe('DataTableHeaderCellComponent', () => {
     fixture.componentRef.setInput('column', {
       name: 'test',
       headerCheckboxable: true,
-      width: signal(0)
+      width: 0,
+      currentWidth: signal(0)
     });
     vi.spyOn(component.select, 'emit');
     await harness.selectAllRows();
@@ -126,7 +129,8 @@ describe('DataTableHeaderCellComponent', () => {
     fixture.componentRef.setInput('column', {
       name: 'test',
       sortable: false,
-      width: signal(0)
+      width: 0,
+      currentWidth: signal(0)
     });
     await fixture.whenStable();
 
@@ -279,7 +283,8 @@ describe('DataTableHeaderCellComponent - custom sort icons', () => {
     prop: 'test',
     sortable: true,
     resizeable: false,
-    width: signal(20)
+    width: 20,
+    currentWidth: signal(20)
   });
   const sortAscendingIcon = signal('icon up');
   const sortDescendingIcon = signal('icon down');
